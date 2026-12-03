@@ -1,5 +1,5 @@
 import React from "react";
-import { CheckCircle2, AlertCircle, PauseCircle, Unplug, Star, Trash2, RefreshCw, Send, Loader2 } from "lucide-react";
+import { CheckCircle2, AlertCircle, PauseCircle, Unplug, Plug, Star, Trash2, RefreshCw, Send, Loader2 } from "lucide-react";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 
@@ -46,6 +46,7 @@ export function EmailAccountList({
   onSelectSender,
   onVerify,
   onSetDefault,
+  onConnect,
   onDisconnect,
   onDelete,
 }) {
@@ -153,7 +154,7 @@ export function EmailAccountList({
                     Set Default
                   </Button>
                 )}
-                {acc.status !== "disconnected" && (
+                {acc.status !== "disconnected" ? (
                   <Button
                     size="sm"
                     variant="outline"
@@ -162,6 +163,16 @@ export function EmailAccountList({
                   >
                     <Unplug className="w-3.5 h-3.5 mr-1" />
                     Disconnect
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={isBusy}
+                    onClick={() => onConnect?.(acc)}
+                  >
+                    <Plug className="w-3.5 h-3.5 mr-1" />
+                    Connect
                   </Button>
                 )}
                 <Button

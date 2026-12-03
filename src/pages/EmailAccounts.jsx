@@ -20,6 +20,7 @@ export default function EmailAccounts({ currentUser: propUser = null }) {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [reconnectAccount, setReconnectAccount] = useState(null);
   const [error, setError] = useState("");
 
   const role = String(currentUser?.role || "").toUpperCase();
@@ -118,7 +119,7 @@ export default function EmailAccounts({ currentUser: propUser = null }) {
             Connect personal or organization mailboxes via OAuth2 or SMTP for campaigns and outreach.
           </p>
         </div>
-        <Button onClick={() => setDialogOpen(true)}>
+        <Button onClick={() => { setReconnectAccount(null); setDialogOpen(true); }}>
           <Plus className="w-4 h-4 mr-1" />
           Connect Email Account
         </Button>
@@ -182,6 +183,7 @@ export default function EmailAccounts({ currentUser: propUser = null }) {
           onSelectSender={handleSelectSender}
           onVerify={(id) => runAction(id, () => emailAccountApi.verify(id))}
           onSetDefault={(id) => runAction(id, () => emailAccountApi.setDefault(id))}
+          onConnect={(acc) => { setReconnectAccount(acc); setDialogOpen(true); }}
           onDisconnect={(id) => runAction(id, () => emailAccountApi.disconnect(id))}
           onDelete={(id) => runAction(id, () => emailAccountApi.remove(id))}
         />
@@ -189,11 +191,12 @@ export default function EmailAccounts({ currentUser: propUser = null }) {
 
       <ConnectEmailAccountDialog
         open={dialogOpen}
-        onOpenChange={setDialogOpen}
+        onOpenChange={(open) => { setDialogOpen(open); if (!open) setReconnectAccount(null); }}
         providers={providers}
         canManageOrg={canManageOrg}
         defaultScope={canManageOrg ? "organization" : "user"}
-        onCreated={loadAll}
+        initialAccount={reconnectAccount}
+        onCreated={() => { setReconnectAccount(null); loadAll(); }}
       />
     </div>
   );

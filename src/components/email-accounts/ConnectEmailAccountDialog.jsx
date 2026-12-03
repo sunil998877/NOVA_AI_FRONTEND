@@ -35,6 +35,7 @@ export function ConnectEmailAccountDialog({
   providers = [],
   canManageOrg = false,
   defaultScope = "user",
+  initialAccount = null,
   onCreated,
 }) {
   const [form, setForm] = useState({ ...EMPTY_FORM, scope: defaultScope });
@@ -46,11 +47,31 @@ export function ConnectEmailAccountDialog({
 
   useEffect(() => {
     if (!open) return;
-    setForm({ ...EMPTY_FORM, scope: canManageOrg ? defaultScope : "user" });
-    setShowManualSmtp(false);
+    if (initialAccount) {
+      setForm({
+        ...EMPTY_FORM,
+        scope: initialAccount.scope || (canManageOrg ? defaultScope : "user"),
+        provider: initialAccount.provider || "gmail",
+        name: initialAccount.name || "",
+        email: initialAccount.email || "",
+        replyTo: initialAccount.reply_to || initialAccount.email || "",
+        host: initialAccount.host || "smtp.gmail.com",
+        port: Number(initialAccount.port || 465),
+        username: initialAccount.username || initialAccount.email || "",
+        password: "",
+        secure: initialAccount.secure !== undefined ? Boolean(initialAccount.secure) : true,
+        dailyLimit: Number(initialAccount.daily_limit || 500),
+        hourlyLimit: Number(initialAccount.hourly_limit || 100),
+        isDefault: Boolean(initialAccount.is_default),
+      });
+      setShowManualSmtp(initialAccount.auth_type !== "oauth2");
+    } else {
+      setForm({ ...EMPTY_FORM, scope: canManageOrg ? defaultScope : "user" });
+      setShowManualSmtp(false);
+    }
     setStatusMsg("");
     setError("");
-  }, [open, defaultScope, canManageOrg]);
+  }, [open, defaultScope, canManageOrg, initialAccount]);
 
   const activePreset = providers.find((p) => p.id === form.provider);
 
