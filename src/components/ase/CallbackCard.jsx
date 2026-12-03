@@ -7,13 +7,22 @@ import {
   MessageSquare,
   CheckCircle2,
   FileCheck,
+  X,
 } from "lucide-react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { CallbackStatusBadge, getCallbackUrgency } from "./CallbackStatusBadge";
 
-export function CallbackCard({ callback, onCall, onSubmit, onOpenContext, calling = false }) {
+export function CallbackCard({
+  callback,
+  onCall,
+  onSubmit,
+  onOpenContext,
+  onRemove,
+  calling = false,
+  removing = false,
+}) {
   const urgency = getCallbackUrgency(callback.due_at, callback.status);
   const isBreached = urgency === "SLA BREACHED";
   const isCompleted = callback.status === "COMPLETED";
@@ -43,12 +52,28 @@ export function CallbackCard({ callback, onCall, onSubmit, onOpenContext, callin
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <CallbackStatusBadge dueAt={callback.due_at} status={callback.status} />
-            <Badge
-              variant="outline"
-              className="font-mono text-xs font-semibold px-2 py-0.5 border-slate-300 dark:border-slate-700 bg-background"
-            >
-              P-{priorityScore}
-            </Badge>
+            <div className="flex items-center gap-1.5">
+              <Badge
+                variant="outline"
+                className="font-mono text-xs font-semibold px-2 py-0.5 border-slate-300 dark:border-slate-700 bg-background"
+              >
+                P-{priorityScore}
+              </Badge>
+              {!isCompleted && onRemove && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={removing}
+                  className="h-7 w-7 p-0 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                  title="Remove from callback queue"
+                  aria-label="Remove prospect from callback queue"
+                  onClick={() => onRemove(callback)}
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
           </div>
 
           <div>

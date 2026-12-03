@@ -13,9 +13,14 @@ export const followUpService = {
   async getEnrollments(params = {}) {
     try {
       const res = await followUpApi.listEnrollments(params);
-      return res?.data || [];
+      const items = res?.data || [];
+      return {
+        items,
+        total: res?.pagination?.total ?? items.length,
+        pagination: res?.pagination || null,
+      };
     } catch (_) {
-      return [];
+      return { items: [], total: 0, pagination: null };
     }
   },
 

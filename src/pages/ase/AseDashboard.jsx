@@ -20,77 +20,101 @@ import { Badge } from "../../components/ui/badge";
 import { aseService } from "../../services/ase.service";
 import { getSocket } from "../../services/socket";
 
+function withTimeout(promise, ms = 3000, fallback = null) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => setTimeout(() => resolve(fallback), ms)),
+  ]);
+}
+
+const defaultDashboardMetrics = {
+  totalLeads: 0,
+  newLeads: 0,
+  contacted: 0,
+  engaged: 0,
+  interested: 0,
+  callbacksRequired: 0,
+  overdueCallbacks: 0,
+  won: 0,
+  lost: 0,
+  dnc: 0,
+  conversionRate: "0%",
+};
+
 export default function AseDashboard() {
-  const [metrics, setMetrics] = useState(null);
+  const [metrics, setMetrics] = useState(defaultDashboardMetrics);
   const [callbacks, setCallbacks] = useState([]);
   const [leads, setLeads] = useState([]);
   const [queueStatus, setQueueStatus] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
+    let isMounted = true;
+
     async function loadData() {
+      setRefreshing(true);
       try {
-        const [m, cb, l, q] = await Promise.all([
-          aseService.getDashboardMetrics(),
-          aseService.getCallbacks({ overdue: true }).catch(() => ({ items: [] })),
-          aseService.getLeads({ limit: 50 }).catch(() => ({ items: [] })),
-          aseService.getQueueStatus().catch(() => null),
+        const [m, cb, l] = await Promise.all([
+          withTimeout(aseService.getDashboardMetrics().catch(() => null), 4000, null),
+          withTimeout(aseService.getCallbacks({ overdue: true }).catch(() => ({ items: [] })), 3000, { items: [] }),
+          withTimeout(aseService.getLeads({ limit: 50 }).catch(() => ({ items: [] })), 3500, { items: [] }),
         ]);
-        setMetrics(m);
-        setFailed(false);
-        setCallbacks(cb.items || []);
-        setQueueStatus(q);
-        setLeads(
-          [...(l.items || [])]
-            .sort((a, b) => Number(b.priority || 0) - Number(a.priority || 0))
-            .slice(0, 5)
-        );
+
+        if (!isMounted) return;
+
+        if (m) setMetrics(m);
+        if (cb?.items) setCallbacks(cb.items);
+        if (l?.items) {
+          setLeads(
+            [...l.items]
+              .sort((a, b) => Number(b.priority || 0) - Number(a.priority || 0))
+              .slice(0, 5)
+          );
+        }
+
+        withTimeout(aseService.getQueueStatus().catch(() => null), 2500, null)
+          .then((q) => {
+            if (isMounted && q) setQueueStatus(q);
+          })
+          .catch(() => {});
       } catch (err) {
-        setMetrics(null);
-        setFailed(true);
-        setCallbacks([]);
-        setLeads([]);
+        
       } finally {
-        setLoading(false);
+        if (isMounted) setRefreshing(false);
       }
     }
+
     loadData();
-    const socket = getSocket();
-    const onQueueEvent = () => {
-      aseService.getQueueStatus().then(setQueueStatus).catch(() => {});
-    };
-    socket.on("lead_import_progress", onQueueEvent);
-    socket.on("lead_import_completed", onQueueEvent);
-    socket.on("company_research_completed", onQueueEvent);
-    socket.on("email_personalization_completed", onQueueEvent);
+
+    let socket = null;
+    let onQueueEvent = null;
+    try {
+      socket = getSocket();
+      onQueueEvent = () => {
+        withTimeout(aseService.getQueueStatus().catch(() => null), 2500, null)
+          .then((q) => {
+            if (isMounted && q) setQueueStatus(q);
+          })
+          .catch(() => {});
+      };
+      socket?.on("lead_import_progress", onQueueEvent);
+      socket?.on("lead_import_completed", onQueueEvent);
+      socket?.on("company_research_completed", onQueueEvent);
+      socket?.on("email_personalization_completed", onQueueEvent);
+    } catch {
+      
+    }
+
     return () => {
-      socket.off("lead_import_progress", onQueueEvent);
-      socket.off("lead_import_completed", onQueueEvent);
-      socket.off("company_research_completed", onQueueEvent);
-      socket.off("email_personalization_completed", onQueueEvent);
+      isMounted = false;
+      if (socket && onQueueEvent) {
+        socket.off("lead_import_progress", onQueueEvent);
+        socket.off("lead_import_completed", onQueueEvent);
+        socket.off("company_research_completed", onQueueEvent);
+        socket.off("email_personalization_completed", onQueueEvent);
+      }
     };
   }, []);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="flex flex-col items-center gap-2">
-          <Activity className="h-6 w-6 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground">Loading Sales Workspace...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (failed || !metrics) {
-    return (
-      <div className="flex flex-col gap-3 min-h-[400px] justify-center items-center">
-        <AlertCircle className="h-6 w-6 text-rose-500" />
-        <p className="text-sm text-muted-foreground">Dashboard metrics unavailable. No placeholder zeros are shown.</p>
-      </div>
-    );
-  }
 
   const pipelineStages = [
     { label: "New", count: metrics.newLeads, color: "bg-blue-500" },

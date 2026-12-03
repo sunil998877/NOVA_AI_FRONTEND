@@ -1,4 +1,4 @@
-﻿import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+﻿import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, XCircle, Info, AlertTriangle, X } from "lucide-react";
 import { useNotifications } from "../../context/NotificationContext";
 
@@ -131,6 +131,8 @@ export function ToastProvider({ children }) {
 
   }
   const addNotification = notifContext?.addNotification;
+  const addNotificationRef = useRef(addNotification);
+  addNotificationRef.current = addNotification;
 
   const dismiss = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -140,8 +142,9 @@ export function ToastProvider({ children }) {
     const id = Date.now() + Math.random();
     setToasts((prev) => [...prev, { id, type, title, message, ...opts }].slice(-4));
 
-    if (opts.record !== false && addNotification) {
-      addNotification({
+    const record = addNotificationRef.current;
+    if (opts.record !== false && record) {
+      record({
         id: `toast_${id}`,
         type,
         title,
@@ -152,15 +155,15 @@ export function ToastProvider({ children }) {
     }
 
     return id;
-  }, [addNotification]);
+  }, []);
 
-  const api = {
+  const api = useMemo(() => ({
     success: (title, message, opts) => show("success", title, message, opts),
     error: (title, message, opts) => show("error", title, message, opts),
     info: (title, message, opts) => show("info", title, message, opts),
     warning: (title, message, opts) => show("warning", title, message, opts),
     dismiss,
-  };
+  }), [show, dismiss]);
 
   return (
     <ToastContext.Provider value={api}>

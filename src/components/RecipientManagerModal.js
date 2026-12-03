@@ -23,7 +23,7 @@ export function RecipientManagerModal({ open, onOpenChange, campaign, onSuccess 
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(null);
   const [contactsError, setContactsError] = useState("");
-  const [view, setView] = useState("list"); // list | manual
+  const [view, setView] = useState("list");
   const [manualName, setManualName] = useState("");
   const [manualEmail, setManualEmail] = useState("");
   const [manualCompany, setManualCompany] = useState("");

@@ -93,7 +93,7 @@ export function CompleteCallModal({ callback, isOpen, onClose, onSuccess }) {
         const data = await aseService.getCallbackCall(callbackId);
         if (!cancelled) applyConversation(data);
       } catch {
-        /* keep polling */
+        
       }
     };
 

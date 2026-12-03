@@ -84,7 +84,10 @@ export default function AseLeadDetail() {
   const [refreshingResearch, setRefreshingResearch] = useState(false);
   const retriedResearchFor = useRef(null);
 
+  const toastedLoadErrorFor = useRef(null);
+
   const fetchLead = useCallback(async (isInitial = false) => {
+    if (!id) return;
     if (isInitial) {
       setLoading(true);
     }
@@ -92,11 +95,16 @@ export default function AseLeadDetail() {
       const res = await aseService.getLead(id);
       setData(res);
       setLoadError(null);
+      toastedLoadErrorFor.current = null;
       aseService.getLeadDecision(id).then((dRes) => setBrainDecision(dRes?.decision || null)).catch(() => { });
     } catch (err) {
       if (isInitial) {
-        setLoadError(err.message || "Could not load lead detail");
-        toastError("Error", "Could not load lead detail");
+        const message = err.message || "Could not load lead detail";
+        setLoadError(message);
+        if (toastedLoadErrorFor.current !== String(id)) {
+          toastedLoadErrorFor.current = String(id);
+          toastError("Error", message);
+        }
       }
     } finally {
       setLoading(false);
@@ -104,9 +112,10 @@ export default function AseLeadDetail() {
   }, [id, toastError]);
 
   useEffect(() => {
+    toastedLoadErrorFor.current = null;
     fetchLead(true);
     aseService.getTeamReps().then(setTeamReps).catch(() => { });
-  }, [id, fetchLead]);
+  }, [id]);
 
   useEffect(() => {
     if (!id) return undefined;
@@ -232,7 +241,6 @@ export default function AseLeadDetail() {
     await fetchLead();
   };
 
-
   const getInitials = (name) => {
     if (!name) return "LD";
     const parts = name.trim().split(/\s+/);
@@ -268,6 +276,7 @@ export default function AseLeadDetail() {
     { id: "overview", label: "Overview", icon: LayoutGrid },
     { id: "timeline", label: "Interaction Timeline", icon: Clock },
     { id: "sequence", label: "Follow-Up Sequence", icon: Send },
+    { id: "email", label: "Email", icon: Mail },
     { id: "insights", label: "AI Insights", icon: Sparkles },
   ];
 
@@ -549,10 +558,6 @@ export default function AseLeadDetail() {
 
           <LeadMeetingCard lead={lead} />
 
-          <AiGeneratedEmailCard lead={lead} onLeadUpdated={fetchLead} />
-
-          <LeadFollowUpSequenceCard lead={lead} onUpdated={fetchLead} />
-
           <UnifiedInteractionTimeline timeline={timeline} lead={lead} />
         </div>
       )}
@@ -566,6 +571,12 @@ export default function AseLeadDetail() {
       {activeTab === "sequence" && (
         <div className="w-full">
           <LeadFollowUpSequenceCard lead={lead} onUpdated={fetchLead} />
+        </div>
+      )}
+
+      {activeTab === "email" && (
+        <div className="w-full">
+          <AiGeneratedEmailCard lead={lead} onLeadUpdated={fetchLead} />
         </div>
       )}
 

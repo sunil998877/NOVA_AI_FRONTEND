@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   CalendarClock,
@@ -29,14 +29,20 @@ import { Input } from "../../components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "../../components/ui/dialog";
 import { useToast } from "../../components/ui/toast";
 import { followUpService } from "../../services/followUp.service";
+import SegmentedPagination from "../../components/ui/pagination";
+
+const PAGE_SIZE = 10;
 
 export default function FollowUpDashboard() {
   const { success, error: toastError } = useToast();
   const [enrollments, setEnrollments] = useState([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [statusCounts, setStatusCounts] = useState({});
   const [automationSettings, setAutomationSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [selectedEnrollment, setSelectedEnrollment] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -51,17 +57,24 @@ export default function FollowUpDashboard() {
 
   useEffect(() => {
     loadAllData();
-  }, [statusFilter]);
+  }, [statusFilter, currentPage]);
 
   const loadAllData = async () => {
     try {
       setLoading(true);
+      const offset = (currentPage - 1) * PAGE_SIZE;
       const [enrData, settings] = await Promise.all([
-        followUpService.getEnrollments(statusFilter ? { status: statusFilter } : {}),
+        followUpService.getEnrollments({
+          ...(statusFilter ? { status: statusFilter } : {}),
+          limit: PAGE_SIZE,
+          offset,
+        }),
         followUpService.getAutomationStatus(),
       ]);
-      setEnrollments(enrData || []);
-      setAutomationSettings(settings || null);
+      setEnrollments(enrData?.items || []);
+      setTotalCount(Number(enrData?.total) || 0);
+      setAutomationSettings(settings?.settings || settings || null);
+      setStatusCounts(settings?.counts || {});
     } catch (err) {
       toastError("Error", "Could not load follow-up dashboard data");
     } finally {
@@ -165,19 +178,35 @@ export default function FollowUpDashboard() {
     }
   };
 
-  const filteredEnrollments = enrollments.filter((e) => {
-    if (!searchQuery) return true;
+  const filteredEnrollments = useMemo(() => {
+    if (!searchQuery.trim()) return enrollments;
     const q = searchQuery.toLowerCase();
-    const leadName = e.lead?.name || "";
-    const company = e.lead?.company || "";
-    const email = e.lead?.email || "";
-    return leadName.toLowerCase().includes(q) || company.toLowerCase().includes(q) || email.toLowerCase().includes(q);
-  });
+    return enrollments.filter((e) => {
+      const leadName = e.lead?.name || "";
+      const company = e.lead?.company || "";
+      const email = e.lead?.email || "";
+      return leadName.toLowerCase().includes(q) || company.toLowerCase().includes(q) || email.toLowerCase().includes(q);
+    });
+  }, [enrollments, searchQuery]);
 
-  const activeCount = enrollments.filter((e) => e.computed_status === "Active" || e.status === "ACTIVE" || e.status === "active").length;
-  const pausedCount = enrollments.filter((e) => e.computed_status === "Paused" || e.status?.toLowerCase().includes("paused") || e.status === "REPLIED").length;
-  const stoppedCount = enrollments.filter((e) => e.computed_status === "Stopped" || e.status?.toLowerCase().includes("stopped") || e.status === "CANCELLED").length;
-  const completedCount = enrollments.filter((e) => e.computed_status === "Completed" || e.status === "COMPLETED" || e.status === "completed").length;
+  const sumStatus = (...keys) =>
+    keys.reduce((sum, key) => sum + Number(statusCounts[key] || 0), 0);
+  const hasStatusCounts = Object.keys(statusCounts).length > 0;
+
+  const activeCount = hasStatusCounts
+    ? sumStatus("ACTIVE", "active")
+    : enrollments.filter((e) => e.computed_status === "Active" || e.status === "ACTIVE" || e.status === "active").length;
+  const pausedCount = hasStatusCounts
+    ? sumStatus("PAUSED", "paused", "paused_manual", "paused_reply_received", "paused_out_of_office", "REPLIED")
+    : enrollments.filter((e) => e.computed_status === "Paused" || e.status?.toLowerCase().includes("paused") || e.status === "REPLIED").length;
+  const stoppedCount = hasStatusCounts
+    ? sumStatus("STOPPED", "stopped", "stopped_manual", "stopped_handoff", "stopped_unsubscribed", "stopped_do_not_contact", "CANCELLED")
+    : enrollments.filter((e) => e.computed_status === "Stopped" || e.status?.toLowerCase().includes("stopped") || e.status === "CANCELLED").length;
+  const completedCount = hasStatusCounts
+    ? sumStatus("COMPLETED", "completed", "MEETING_BOOKED", "stopped_meeting_booked")
+    : enrollments.filter((e) => e.computed_status === "Completed" || e.status === "COMPLETED" || e.status === "completed").length;
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE) || 1);
 
   const isOrgActive = automationSettings?.status === "active";
   const isOrgPaused = automationSettings?.status === "paused";
@@ -396,7 +425,10 @@ export default function FollowUpDashboard() {
                   key={tab.label}
                   size="sm"
                   variant={statusFilter === tab.val ? "default" : "outline"}
-                  onClick={() => setStatusFilter(tab.val)}
+                  onClick={() => {
+                    setStatusFilter(tab.val);
+                    setCurrentPage(1);
+                  }}
                   className="h-8 text-xs px-2.5"
                 >
                   {tab.label}
@@ -443,7 +475,9 @@ export default function FollowUpDashboard() {
                 </thead>
                 <tbody className="divide-y divide-border/60">
                   {filteredEnrollments.map((enr) => {
-                    const nextActionText = enr.next_action?.name || (enr.next_action ? `Step ${enr.next_action.step_number}` : "None");
+                    const nextActionText = typeof enr.next_action === "string"
+                      ? enr.next_action
+                      : (enr.next_action?.name || (enr.next_action?.step_number != null ? `Step ${enr.next_action.step_number}` : "None"));
                     const nextDueDate = enr.next_due_at ? new Date(enr.next_due_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : (enr.status === "COMPLETED" ? "Concluded" : "None");
                     const lastExecDate = enr.last_executed_at ? new Date(enr.last_executed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "None";
                     const isLeadPaused = enr.computed_status === "Paused" || enr.status === "PAUSED" || enr.status?.startsWith("paused");
@@ -553,6 +587,19 @@ export default function FollowUpDashboard() {
           )}
         </CardContent>
       </Card>
+
+      {!loading && totalCount > 0 && (
+        <div className="flex flex-col items-center justify-center -mt-3 mb-2 gap-2">
+          <SegmentedPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
+          <p className="text-center text-xs text-muted-foreground">
+            Page {currentPage} of {totalPages} &nbsp;·&nbsp; {totalCount} lead{totalCount !== 1 ? "s" : ""}
+          </p>
+        </div>
+      )}
 
       <Dialog open={pauseModalOpen} onOpenChange={setPauseModalOpen}>
         <DialogContent className="max-w-md">
