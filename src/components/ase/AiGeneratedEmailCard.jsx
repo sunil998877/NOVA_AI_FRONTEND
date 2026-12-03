@@ -83,9 +83,19 @@ function computeInitialDraft(lead) {
 }
 
 function scoreColor(score) {
-  if (score >= 85) return "text-emerald-600";
-  if (score >= 70) return "text-amber-600";
+  if (score >= 90) return "text-emerald-600";
+  if (score >= 65) return "text-emerald-600";
+  if (score >= 60) return "text-amber-600";
   return "text-destructive";
+}
+
+function bandLabel(band, score) {
+  const b = String(band || "").toUpperCase();
+  if (b === "EXCELLENT" || score >= 90) return "Excellent";
+  if (b === "GOOD" || score >= 65) return "Good";
+  if (b === "NEEDS_IMPROVEMENT" || score >= 60) return "Needs Improvement";
+  if (b === "POOR" || score < 60) return "Poor";
+  return band;
 }
 
 function statusBadge(email) {
@@ -104,10 +114,10 @@ function QualityMeter({ score, band }) {
   return (
     <div className="flex items-center gap-2 min-w-[140px]">
       <div className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden">
-        <div className={`h-full rounded-full ${width >= 85 ? "bg-emerald-500" : width >= 70 ? "bg-amber-500" : "bg-destructive"}`} style={{ width: `${width}%` }} />
+        <div className={`h-full rounded-full ${width >= 65 ? "bg-emerald-500" : width >= 60 ? "bg-amber-500" : "bg-destructive"}`} style={{ width: `${width}%` }} />
       </div>
       <span className={`text-xs font-semibold tabular-nums ${scoreColor(score)}`}>
-        {score}/100{band ? ` · ${band}` : ""}
+        {score}/100 · {bandLabel(band, score)}
       </span>
     </div>
   );

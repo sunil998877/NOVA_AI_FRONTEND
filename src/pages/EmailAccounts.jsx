@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Mail } from "lucide-react";
+import { Plus, Mail, AlertTriangle } from "lucide-react";
 import { Button } from "../components/ui/button";
+import { useToast } from "../components/ui/toast";
 import { emailAccountApi } from "../services/emailAccount.service";
 import { useAuth } from "../lib/AuthContext";
 import { EmailAccountList } from "../components/email-accounts/EmailAccountList";
@@ -9,9 +10,13 @@ import { ConnectEmailAccountDialog } from "../components/email-accounts/ConnectE
 export default function EmailAccounts({ currentUser: propUser = null }) {
   const { user: authUser } = useAuth();
   const currentUser = propUser || authUser;
+  const { success, error: toastError } = useToast();
   const [accounts, setAccounts] = useState([]);
   const [providers, setProviders] = useState([]);
   const [policy, setPolicy] = useState(null);
+  const [selectedSenderId, setSelectedSenderId] = useState(null);
+  const [selectedSenderError, setSelectedSenderError] = useState("");
+  const [selectingSenderId, setSelectingSenderId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -24,14 +29,23 @@ export default function EmailAccounts({ currentUser: propUser = null }) {
     setLoading(true);
     setError("");
     try {
-      const [accRes, provRes, polRes] = await Promise.all([
+      const [accRes, provRes, polRes, selRes] = await Promise.all([
         emailAccountApi.list(),
         emailAccountApi.listProviders(),
         emailAccountApi.getOrgPolicy().catch(() => null),
+        emailAccountApi.getSelectedSender().catch(() => null),
       ]);
       setAccounts(Array.isArray(accRes?.data) ? accRes.data : []);
       setProviders(Array.isArray(provRes?.data) ? provRes.data : []);
       setPolicy(polRes?.data || null);
+      const selData = selRes?.data || null;
+      if (selData?.available && selData?.selectedSenderAccountId) {
+        setSelectedSenderId(selData.selectedSenderAccountId);
+        setSelectedSenderError("");
+      } else {
+        setSelectedSenderId(null);
+        setSelectedSenderError(selData?.error || "");
+      }
     } catch (err) {
       setError(err.message || "Failed to load email accounts");
     } finally {
@@ -56,6 +70,30 @@ export default function EmailAccounts({ currentUser: propUser = null }) {
     }
   };
 
+  const handleSelectSender = async (accountId) => {
+    const previousId = selectedSenderId;
+    setSelectingSenderId(accountId === null ? "global" : accountId);
+    setSelectedSenderError("");
+    setError("");
+    try {
+      const res = await emailAccountApi.selectSender(accountId);
+      const chosen = res?.data?.account;
+      setSelectedSenderId(res?.data?.selectedSenderAccountId || null);
+      if (accountId === null) {
+        success("Global SMTP Active", "Sender selection cleared. Outgoing emails will use Global SMTP Fallback.");
+      } else {
+        success("Sender Selected", chosen ? `${chosen.name || chosen.email} (${chosen.email}) is now selected for sending.` : "Email account selected for sending.");
+      }
+    } catch (err) {
+      setSelectedSenderId(previousId);
+      const msg = err.message || "Failed to select email account";
+      setSelectedSenderError(msg);
+      toastError("Selection Failed", msg);
+    } finally {
+      setSelectingSenderId(null);
+    }
+  };
+
   const handleToggleGlobalFallback = async () => {
     if (!policy) return;
     try {
@@ -69,7 +107,7 @@ export default function EmailAccounts({ currentUser: propUser = null }) {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6">
+    <div className="w-full min-w-0 space-y-6 p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold flex items-center gap-2">
@@ -87,15 +125,44 @@ export default function EmailAccounts({ currentUser: propUser = null }) {
       </div>
 
       {canManageOrg && policy && (
-        <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-border bg-card p-4">
           <div>
             <div className="font-medium text-sm">Global SMTP Fallback</div>
             <div className="text-xs text-muted-foreground">
               Allow campaigns without a selected sender to fall back to platform global SMTP when no org/user default is active.
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={handleToggleGlobalFallback}>
-            {policy.allowGlobalSmtpFallback ? "Enabled" : "Disabled"}
+          <div className="flex items-center gap-2">
+            {policy.allowGlobalSmtpFallback && (selectedSenderId || selectedSenderError) && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={selectingSenderId === "global"}
+                onClick={() => handleSelectSender(null)}
+              >
+                {selectingSenderId === "global" ? "Switching..." : "Use Global SMTP"}
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={handleToggleGlobalFallback}>
+              {policy.allowGlobalSmtpFallback ? "Enabled" : "Disabled"}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {selectedSenderError && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-amber-500/50 bg-amber-500/15 p-3 text-sm font-medium text-amber-900 dark:text-amber-200">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-300" />
+            <span>{selectedSenderError}</span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={selectingSenderId === "global"}
+            onClick={() => handleSelectSender(null)}
+          >
+            {selectingSenderId === "global" ? "Clearing..." : "Use Global SMTP"}
           </Button>
         </div>
       )}
@@ -110,6 +177,9 @@ export default function EmailAccounts({ currentUser: propUser = null }) {
           canManageOrg={canManageOrg}
           currentUserId={currentUser?.id}
           busyId={busyId}
+          selectedSenderId={selectedSenderId}
+          selectingSenderId={selectingSenderId}
+          onSelectSender={handleSelectSender}
           onVerify={(id) => runAction(id, () => emailAccountApi.verify(id))}
           onSetDefault={(id) => runAction(id, () => emailAccountApi.setDefault(id))}
           onDisconnect={(id) => runAction(id, () => emailAccountApi.disconnect(id))}

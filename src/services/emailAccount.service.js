@@ -29,6 +29,12 @@ export const emailAccountApi = {
     }),
   getOrgPolicy: () => api("/api/email-accounts/organization/policy"),
   updateOrgPolicy: (body) => api("/api/email-accounts/organization/policy", { method: "PUT", body }),
+  getSelectedSender: () => api("/api/email-accounts/selected-sender"),
+  selectSender: (senderAccountId) =>
+    api("/api/email-accounts/select-sender", {
+      method: "PUT",
+      body: { senderAccountId },
+    }),
   assignCampaignSender: (campaignId, senderAccountId) =>
     api(`/api/email-accounts/campaigns/${campaignId}/sender`, {
       method: "PUT",
