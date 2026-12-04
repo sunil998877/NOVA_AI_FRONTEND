@@ -191,7 +191,7 @@ export function ConnectEmailAccountDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-[687px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Connect Email Account</DialogTitle>
         </DialogHeader>
@@ -292,7 +292,10 @@ export function ConnectEmailAccountDialog({
                 type="number"
                 required
                 value={form.port}
-                onChange={(e) => setForm((p) => ({ ...p, port: Number(e.target.value) }))}
+                onChange={(e) => {
+                  const nextPort = Number(e.target.value);
+                  setForm((p) => ({ ...p, port: nextPort, secure: nextPort === 465 }));
+                }}
               />
             </div>
           </div>

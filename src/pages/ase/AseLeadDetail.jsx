@@ -276,7 +276,9 @@ export default function AseLeadDetail() {
     { id: "overview", label: "Overview", icon: LayoutGrid },
     { id: "timeline", label: "Interaction Timeline", icon: Clock },
     { id: "sequence", label: "Follow-Up Sequence", icon: Send },
+    { id: "cadence", label: "Cadence", icon: Phone },
     { id: "email", label: "Email", icon: Mail },
+    { id: "meeting", label: "Handoff & Meeting", icon: Calendar },
     { id: "insights", label: "AI Insights", icon: Sparkles },
   ];
 
@@ -559,6 +561,18 @@ export default function AseLeadDetail() {
           <LeadMeetingCard lead={lead} />
 
           <UnifiedInteractionTimeline timeline={timeline} lead={lead} />
+        </div>
+      )}
+
+      {activeTab === "cadence" && (
+        <div className="w-full">
+          <LeadCadenceCard lead={lead} onUpdated={fetchLead} />
+        </div>
+      )}
+
+      {activeTab === "meeting" && (
+        <div className="w-full">
+          <LeadMeetingCard lead={lead} />
         </div>
       )}
 

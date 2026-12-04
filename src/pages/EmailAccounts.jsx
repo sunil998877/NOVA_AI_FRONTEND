@@ -81,7 +81,7 @@ export default function EmailAccounts({ currentUser: propUser = null }) {
       const chosen = res?.data?.account;
       setSelectedSenderId(res?.data?.selectedSenderAccountId || null);
       if (accountId === null) {
-        success("Global SMTP Active", "Sender selection cleared. Outgoing emails will use Global SMTP Fallback.");
+        success("Platform Default Active", "Sender selection cleared. Outgoing emails will use the Platform Default Sender.");
       } else {
         success("Sender Selected", chosen ? `${chosen.name || chosen.email} (${chosen.email}) is now selected for sending.` : "Email account selected for sending.");
       }
@@ -128,9 +128,9 @@ export default function EmailAccounts({ currentUser: propUser = null }) {
       {canManageOrg && policy && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-border bg-card p-4">
           <div>
-            <div className="font-medium text-sm">Global SMTP Fallback</div>
+            <div className="font-medium text-sm">Platform Default Sender</div>
             <div className="text-xs text-muted-foreground">
-              Allow campaigns without a selected sender to fall back to platform global SMTP when no org/user default is active.
+              Use the platform&apos;s built-in mail server when no personal or organization account is active.
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -141,7 +141,7 @@ export default function EmailAccounts({ currentUser: propUser = null }) {
                 disabled={selectingSenderId === "global"}
                 onClick={() => handleSelectSender(null)}
               >
-                {selectingSenderId === "global" ? "Switching..." : "Use Global SMTP"}
+                {selectingSenderId === "global" ? "Switching..." : "Use Platform Default"}
               </Button>
             )}
             <Button variant="outline" size="sm" onClick={handleToggleGlobalFallback}>
@@ -163,7 +163,7 @@ export default function EmailAccounts({ currentUser: propUser = null }) {
             disabled={selectingSenderId === "global"}
             onClick={() => handleSelectSender(null)}
           >
-            {selectingSenderId === "global" ? "Clearing..." : "Use Global SMTP"}
+            {selectingSenderId === "global" ? "Clearing..." : "Use Platform Default"}
           </Button>
         </div>
       )}
