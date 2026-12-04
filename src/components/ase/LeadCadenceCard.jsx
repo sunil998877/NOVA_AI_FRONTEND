@@ -1,5 +1,18 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Loader2, Mail, Pause, Phone, Play, ShieldCheck, Square, UserCheck } from "lucide-react";
+import {
+  Bot,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+  Mail,
+  Pause,
+  Phone,
+  PhoneCall,
+  Play,
+  ShieldCheck,
+  Square,
+  UserCheck,
+} from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -8,6 +21,166 @@ import { useToast } from "../ui/toast";
 import { cadenceApi } from "../../lib/api";
 import { ENROLLMENT_META, STEP_STATUS_META, formatDue, humanize, stepLabel } from "../../lib/cadence";
 import { CadenceEnrollDialog } from "./CadenceEnrollDialog";
+
+function formatStepClock(value, timezone) {
+  if (!value) return "—";
+  try {
+    return new Date(value).toLocaleTimeString(undefined, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: timezone || undefined,
+    });
+  } catch {
+    return formatDue(value, timezone);
+  }
+}
+
+function stepVisuals(step) {
+  const action = String(step.action || "").toUpperCase();
+  if (action === "EMAIL") {
+    return {
+      Icon: Mail,
+      iconBg: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+      dotColor: "border-blue-500 bg-blue-100 dark:bg-blue-950",
+      badgeClass: "bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900",
+    };
+  }
+  if (action === "CALL") {
+    return {
+      Icon: PhoneCall,
+      iconBg: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
+      dotColor: "border-violet-500 bg-violet-100 dark:bg-violet-950",
+      badgeClass: "bg-violet-50 text-violet-800 border-violet-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-900",
+    };
+  }
+  if (action === "HUMAN_REVIEW") {
+    return {
+      Icon: UserCheck,
+      iconBg: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+      dotColor: "border-amber-500 bg-amber-100 dark:bg-amber-950",
+      badgeClass: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
+    };
+  }
+  return {
+    Icon: Bot,
+    iconBg: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+    dotColor: "border-slate-400 bg-slate-100 dark:bg-slate-800",
+    badgeClass: "bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700",
+  };
+}
+
+function CadenceStepCards({ steps, timezone }) {
+  const [expanded, setExpanded] = useState(() => new Set());
+
+  const toggle = (id) => {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  return (
+    <div className="relative pl-24 pr-1 py-2 space-y-3">
+      <div className="absolute left-[78px] top-6 bottom-6 w-0.5 bg-border/70" />
+      {steps.map((step) => {
+        const visuals = stepVisuals(step);
+        const IconComp = visuals.Icon;
+        const open = expanded.has(step.id);
+        const when = step.completed_at || step.due_at;
+
+        return (
+          <div key={step.id} className="relative">
+            <div className="absolute -left-24 w-[68px] text-right text-[11px] font-semibold text-muted-foreground pt-4">
+              {formatStepClock(when, timezone)}
+            </div>
+            <div className={`absolute -left-[19px] top-[22px] w-2.5 h-2.5 rounded-full border-2 bg-background z-10 ${visuals.dotColor}`} />
+
+            <div className="w-full bg-card hover:bg-muted/10 border border-border/75 rounded-xl p-3.5 shadow-xs transition-all">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${visuals.iconBg}`}>
+                    <IconComp className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-sm text-foreground tracking-tight">{stepLabel(step)}</span>
+                      <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${visuals.badgeClass}`}>
+                        {STEP_STATUS_META[step.status] || humanize(step.status)}
+                      </span>
+                      {step.channel_state && (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-mono border bg-muted/50 text-muted-foreground">
+                          {step.channel_state}
+                        </span>
+                      )}
+                    </div>
+                    {step.decision_reason && (
+                      <p className="text-xs text-muted-foreground leading-snug">{step.decision_reason}</p>
+                    )}
+                    <p className="text-[11px] text-muted-foreground">
+                      {formatDue(when, timezone)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 shrink-0">
+                  <div className="text-right space-y-1 hidden sm:block">
+                    <p className="text-xs font-semibold text-foreground/80">By: NOVA System</p>
+                    <p className="text-xs text-muted-foreground">
+                      {step.action === "CALL" ? "Smart call cadence" : step.action === "EMAIL" ? "Cadence email" : "Cadence policy"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggle(step.id)}
+                    className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors mt-0.5"
+                    aria-label="Toggle details"
+                  >
+                    {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {open && (
+                <div className="mt-3 pt-3 border-t border-border/50 text-xs space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+                    <span className="font-semibold text-foreground/80">Step details</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 font-semibold text-[10px]">
+                      Lead timezone
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-border/70 bg-muted/30 overflow-hidden font-mono text-[11px]">
+                    <table className="w-full text-left border-collapse">
+                      <tbody>
+                        {[
+                          ["action", step.action],
+                          ["purpose", step.purpose],
+                          ["status", step.status],
+                          ["channel_state", step.channel_state],
+                          ["due_at", step.due_at],
+                          ["completed_at", step.completed_at],
+                          ["decision_reason", step.decision_reason],
+                          ["decided_by", step.decided_by],
+                        ].filter(([, v]) => v != null && v !== "").map(([k, v], idx) => (
+                          <tr key={k} className={idx % 2 === 0 ? "bg-muted/40" : "bg-transparent"}>
+                            <td className="py-2 px-3 font-semibold text-foreground/80 whitespace-nowrap w-1/3 border-b border-border/40 align-top">{k}:</td>
+                            <td className="py-2 px-3 text-foreground/90 border-b border-border/40 break-all align-top">{String(v)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 const PAUSABLE = new Set(["ACTIVE", "NEEDS_REVIEW"]);
 const RESUMABLE = new Set(["PAUSED", "NEEDS_REVIEW", "HANDOFF", "CALLBACK", "REPLIED"]);
@@ -199,23 +372,7 @@ export default function LeadCadenceCard({ lead, onUpdated }) {
           <ReviewDecision step={pendingReview} busy={busy} onDecide={(s, decision) => run("Review saved", () => cadenceApi.resolveReview(s.id, decision))} />
         )}
 
-        {steps.length > 0 && (
-          <ol className="relative border-l border-border/70 ml-1.5 space-y-2.5">
-            {steps.map((step) => (
-              <li key={step.id} className="pl-4">
-                <span className={`absolute -left-[5px] mt-1.5 w-2.5 h-2.5 rounded-full ${step.status === "DONE" ? "bg-emerald-500" : step.status === "FAILED" ? "bg-red-500" : ["CANCELLED", "SKIPPED"].includes(step.status) ? "bg-slate-300" : "bg-violet-500"}`} />
-                <div className="flex items-center gap-2 flex-wrap text-xs">
-                  <span className="font-semibold">{stepLabel(step)}</span>
-                  <span className="text-muted-foreground">{STEP_STATUS_META[step.status] || humanize(step.status)}</span>
-                  {step.channel_state && <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono">{step.channel_state}</span>}
-                  <span className="text-muted-foreground">{formatDue(step.completed_at || step.due_at, timezone)}</span>
-                  {step.approved_by && <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground"><UserCheck className="w-3 h-3" /> approved</span>}
-                </div>
-                {step.decision_reason && <p className="text-[11px] text-muted-foreground">{step.decision_reason}</p>}
-              </li>
-            ))}
-          </ol>
-        )}
+        {steps.length > 0 && <CadenceStepCards steps={steps} timezone={timezone} />}
       </CardContent>
       <CadenceEnrollDialog lead={lead} open={enrollOpen} onOpenChange={setEnrollOpen} onEnrolled={() => { load(); onUpdated?.(); }} />
     </Card>

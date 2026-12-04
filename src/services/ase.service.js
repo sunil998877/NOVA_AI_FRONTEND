@@ -87,6 +87,11 @@ export const aseService = {
     return res.data;
   },
 
+  async clearOpenCallbacks(reason) {
+    const res = await callbackApi.clearOpen({ reason });
+    return res?.data || { cleared: 0 };
+  },
+
   async startCallbackCall(id) {
     const res = await callbackApi.startCall(id);
     return res?.data || res;

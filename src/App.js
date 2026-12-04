@@ -22,6 +22,7 @@ const MyInfluencers = lazy(() => import("./pages/MyInfluencers"));
 const CollaborationHistory = lazy(() => import("./pages/CollaborationHistory"));
 const Chat = lazy(() => import("./pages/Chat"));
 const EmailManagement = lazy(() => import("./pages/EmailManagement"));
+const EmailAccounts = lazy(() => import("./pages/EmailAccounts"));
 const EmailTracking = lazy(() => import("./pages/EmailTracking"));
 const NewsletterTracking = lazy(() => import("./pages/NewsletterTracking"));
 const Login = lazy(() => import("./pages/Login"));
@@ -148,6 +149,7 @@ function App() {
           <Route path="/message-crafter" element={<MessageCrafter />} />
           <Route path="/message-crafting" element={<MessageCrafting />} />
           <Route path="/email-management" element={<EmailManagement />} />
+          <Route path="/email-accounts" element={<EmailAccounts />} />
           <Route path="/email-tracking" element={<EmailTracking />} />
           <Route path="/newsletter-tracking" element={<NewsletterTracking />} />
           <Route path="/find-influencers" element={<FindInfluencers />} />

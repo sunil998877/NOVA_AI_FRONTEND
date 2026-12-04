@@ -41,7 +41,7 @@ function isDraftPreparing(lead) {
   const meta = lead?.metadata || {};
   if (meta.outreach_email?.subject && meta.outreach_email?.text) return false;
   if (meta.outreach_status === "failed" || meta.outreach_status === "blocked") return false;
-  // Failed research + no draft → stop infinite spinner so Regenerate is available
+  
   if (meta.company_research_status === "failed" && !meta.outreach_email?.subject) return false;
   if (meta.outreach_status === "writing") return true;
   if (meta.company_research_status === "pending") return true;
@@ -83,9 +83,19 @@ function computeInitialDraft(lead) {
 }
 
 function scoreColor(score) {
-  if (score >= 85) return "text-emerald-600";
-  if (score >= 70) return "text-amber-600";
+  if (score >= 90) return "text-emerald-600";
+  if (score >= 65) return "text-emerald-600";
+  if (score >= 60) return "text-amber-600";
   return "text-destructive";
+}
+
+function bandLabel(band, score) {
+  const b = String(band || "").toUpperCase();
+  if (b === "EXCELLENT" || score >= 90) return "Excellent";
+  if (b === "GOOD" || score >= 65) return "Good";
+  if (b === "NEEDS_IMPROVEMENT" || score >= 60) return "Needs Improvement";
+  if (b === "POOR" || score < 60) return "Poor";
+  return band;
 }
 
 function statusBadge(email) {
@@ -98,24 +108,16 @@ function statusBadge(email) {
   return { label: "Written from company research", variant: "outline" };
 }
 
-function hostOf(url) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-}
-
 function QualityMeter({ score, band }) {
   if (score == null) return null;
   const width = Math.max(0, Math.min(100, Number(score)));
   return (
     <div className="flex items-center gap-2 min-w-[140px]">
       <div className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden">
-        <div className={`h-full rounded-full ${width >= 85 ? "bg-emerald-500" : width >= 70 ? "bg-amber-500" : "bg-destructive"}`} style={{ width: `${width}%` }} />
+        <div className={`h-full rounded-full ${width >= 65 ? "bg-emerald-500" : width >= 60 ? "bg-amber-500" : "bg-destructive"}`} style={{ width: `${width}%` }} />
       </div>
       <span className={`text-xs font-semibold tabular-nums ${scoreColor(score)}`}>
-        {score}/100{band ? ` · ${band}` : ""}
+        {score}/100 · {bandLabel(band, score)}
       </span>
     </div>
   );
@@ -223,14 +225,12 @@ export default function AiGeneratedEmailCard({ lead, onLeadUpdated }) {
   const hardFailed = email.hard_gate?.passed === false;
   const alreadySent = Boolean(email.sent_at);
   const canSend = Boolean(email.subject && email.text) && !alreadySent && !hardFailed && !lead?.do_not_contact && !preparing;
-  const warnings = email.validation_warnings || [];
-  const evidence = email.research_fact_references?.length ? email.research_fact_references : email.research_evidence || [];
-  const inferred = email.inferred_personalization || [];
+  const warnings = (email.validation_warnings || []).filter(
+    (w) => w !== "REPEATED_SUBJECT_ACROSS_LEADS" && w !== "SHORTER_THAN_GUIDELINE"
+  );
   const breakdown = email.quality_breakdown || {};
   const industry = email.industry_context;
   const role = email.contact_role_context;
-  const reason = email.personalization_context?.reason;
-  const sources = email.research_sources || [];
   const busy = preparing || isGenerating;
 
   return (
@@ -321,55 +321,6 @@ export default function AiGeneratedEmailCard({ lead, onLeadUpdated }) {
                 {email.personalization_context?.stage && (
                   <Badge variant="muted" className="text-[10px]">{String(email.personalization_context.stage).replace(/_/g, " ").toLowerCase()}</Badge>
                 )}
-              </div>
-            )}
-
-            {reason && (
-              <div className="rounded-md border border-border/70 bg-muted/30 px-2.5 py-2">
-                <span className="text-[11px] font-semibold text-muted-foreground block">Personalization</span>
-                <p className="text-xs text-foreground/90 mt-0.5">{reason}</p>
-              </div>
-            )}
-
-            {(evidence.length > 0 || inferred.length > 0 || sources.length > 0) && (
-              <div className="grid gap-2 sm:grid-cols-2">
-                <div className="rounded-md border border-emerald-200/70 bg-emerald-50/50 dark:bg-emerald-950/20 dark:border-emerald-900 px-2.5 py-2">
-                  <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 block">Verified research used</span>
-                  {evidence.length ? (
-                    <ul className="mt-1 space-y-1">
-                      {evidence.slice(0, 4).map((item) => (
-                        <li key={item.id || item.value} className="text-[11px] text-foreground/90">
-                          {item.value}
-                          {item.sourceUrl && (
-                            <>
-                              {" "}
-                              <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">{hostOf(item.sourceUrl)}</a>
-                            </>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-[11px] text-muted-foreground mt-1">No company-specific claims were made from research.</p>
-                  )}
-                  {sources.length > 0 && (
-                    <p className="text-[10px] text-muted-foreground mt-1.5">
-                      Sources: {sources.slice(0, 3).map((source) => hostOf(source.url)).join(", ")}
-                    </p>
-                  )}
-                </div>
-                <div className="rounded-md border border-amber-200/70 bg-amber-50/50 dark:bg-amber-950/20 dark:border-amber-900 px-2.5 py-2">
-                  <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 block">Inferred (not treated as fact)</span>
-                  {inferred.filter((item) => item.promptSafe !== false).length ? (
-                    <ul className="mt-1 space-y-1">
-                      {inferred.filter((item) => item.promptSafe !== false).slice(0, 3).map((item) => (
-                        <li key={item.value} className="text-[11px] text-foreground/90">{item.value}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-[11px] text-muted-foreground mt-1">No inferred personalization was used.</p>
-                  )}
-                </div>
               </div>
             )}
 

@@ -114,6 +114,7 @@ const navGroups = [
     label: "EMAIL",
     icon: Inbox,
     items: [
+      { path: "/email-accounts", label: "Email Accounts", icon: Inbox },
       { path: "/email-management", label: "Email Management", icon: Inbox },
       { path: "/email-tracking", label: "Email Tracking", icon: MousePointerClick },
       { path: "/newsletter-tracking", label: "Newsletter Tracking", icon: Newspaper },

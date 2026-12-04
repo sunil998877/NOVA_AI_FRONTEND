@@ -48,6 +48,7 @@ function EmailTracking() {
       row.campaign.toLowerCase().includes(query.toLowerCase());
     const matchesFilter = filter === "all" || row.event.toLowerCase() === filter;
     return matchesQuery && matchesFilter;
+    
   });
 
   const openedCount = events.filter((row) => row.event === "Opened").length;

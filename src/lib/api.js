@@ -379,6 +379,7 @@ export const callbackApi = {
     return api(`/api/callbacks?${query}`);
   },
   get: (id) => api(`/api/callbacks/${id}`),
+  clearOpen: (body = {}) => api("/api/callbacks/clear", { method: "POST", body }),
   startCall: (id) => api(`/api/callbacks/${id}/call`, { method: "POST" }),
   getCall: (id) => api(`/api/callbacks/${id}/call`),
   update: (id, body) => api(`/api/callbacks/${id}`, { method: "PATCH", body }),
@@ -442,8 +443,9 @@ export const followUpApi = {
   listEnrollments: (params = {}) => {
     const query = new URLSearchParams();
     if (params.status) query.set("status", params.status);
-    if (params.limit) query.set("limit", String(params.limit));
-    if (params.offset) query.set("offset", String(params.offset));
+    if (params.limit != null) query.set("limit", String(params.limit));
+    if (params.offset != null) query.set("offset", String(params.offset));
+    if (params.page != null) query.set("page", String(params.page));
     return api(`/api/follow-ups/enrollments?${query}`);
   },
   getEnrollment: (id) => api(`/api/follow-ups/enrollments/${id}`),

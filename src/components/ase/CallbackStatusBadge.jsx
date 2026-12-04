@@ -4,7 +4,7 @@ import { AlertTriangle, Clock, CheckCircle2, XCircle, Flame } from "lucide-react
 
 export function getCallbackUrgency(dueAt, status) {
   if (status === "COMPLETED") return "COMPLETED";
-  if (status === "CANCELLED") return "CANCELLED";
+  if (status === "CANCELLED" || status === "CANCELED") return "CANCELLED";
   if (!dueAt) return "UPCOMING";
 
   const diffMs = new Date(dueAt).getTime() - Date.now();

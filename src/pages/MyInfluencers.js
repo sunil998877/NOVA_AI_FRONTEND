@@ -564,7 +564,7 @@ function MyInfluencers() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => window.open(`https://wa.me/${String(inf.whatsapp_number || inf.whatsappNumber).replace(/[^0-9]/g, "")}`, "_blank", "noopener,noreferrer")}
+                        onClick={() => window.open(`https://wa.me/${String(inf.whatsapp_number || inf.whatsappNumber || "").replace(/[^0-9]/g, "")}`, "_blank")}
                         title="Open WhatsApp"
                         className="text-[#25D366] hover:text-[#20bd5a] hover:bg-[#25D366]/10"
                       >

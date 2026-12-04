@@ -7,6 +7,7 @@ import {
   RotateCw,
   Clock,
   CheckCircle2,
+  Trash2,
 } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
@@ -33,8 +34,33 @@ export default function AseCallbacks() {
   const [completingCallback, setCompletingCallback] = useState(null);
   const [contextCallback, setContextCallback] = useState(null);
   const [callingId, setCallingId] = useState(null);
+  const [removingId, setRemovingId] = useState(null);
+  const [clearingAll, setClearingAll] = useState(false);
 
   const { success, error: toastError } = useToast();
+
+  const handleRemoveCallback = useCallback(async (item) => {
+    if (!item?.id || removingId || clearingAll) return;
+    const label = item.lead_name || "this prospect";
+    if (!window.confirm(`Remove ${label} from the callback queue?`)) return;
+    try {
+      setRemovingId(item.id);
+      await aseService.updateCallback(item.id, {
+        status: "CANCELLED",
+        notes: item.notes
+          ? `${item.notes}\n[Removed from queue by rep]`
+          : "Removed from callback queue by rep",
+      });
+      setCallbacks((prev) => prev.filter((cb) => cb.id !== item.id));
+      if (contextCallback?.id === item.id) setContextCallback(null);
+      if (completingCallback?.id === item.id) setCompletingCallback(null);
+      success("Removed", `${label} was cleared from the callback queue.`);
+    } catch (err) {
+      toastError("Remove failed", err.message || "Could not remove this prospect.");
+    } finally {
+      setRemovingId(null);
+    }
+  }, [removingId, clearingAll, contextCallback, completingCallback, success, toastError]);
 
   const fetchCallbacks = useCallback(async () => {
     setLoading(true);
@@ -54,6 +80,31 @@ export default function AseCallbacks() {
     fetchCallbacks();
   }, [fetchCallbacks]);
 
+  const handleClearAll = useCallback(async () => {
+    const active = callbacks.filter((cb) => {
+      const urgency = getCallbackUrgency(cb.due_at, cb.status);
+      return urgency !== "COMPLETED" && urgency !== "CANCELLED";
+    });
+    if (!active.length || clearingAll) return;
+    if (!window.confirm(`Remove all ${active.length} prospect${active.length === 1 ? "" : "s"} from the callback queue?`)) {
+      return;
+    }
+    try {
+      setClearingAll(true);
+      const result = await aseService.clearOpenCallbacks("Cleared all prospects from callback queue");
+      setCallbacks([]);
+      setContextCallback(null);
+      setCompletingCallback(null);
+      const clearedCount = typeof result?.cleared === "number" ? result.cleared : active.length;
+      success("Queue cleared", `${clearedCount} prospect(s) removed from the callback queue.`);
+      await fetchCallbacks();
+    } catch (err) {
+      toastError("Clear failed", err.message || "Could not clear the callback queue.");
+    } finally {
+      setClearingAll(false);
+    }
+  }, [callbacks, clearingAll, fetchCallbacks, success, toastError]);
+
   const counts = useMemo(() => {
     let overdue = 0;
     let dueSoon = 0;
@@ -64,6 +115,8 @@ export default function AseCallbacks() {
       const urgency = getCallbackUrgency(cb.due_at, cb.status);
       if (urgency === "COMPLETED") {
         completed += 1;
+      } else if (urgency === "CANCELLED") {
+        
       } else {
         active += 1;
         if (urgency === "SLA BREACHED") overdue += 1;
@@ -159,6 +212,19 @@ export default function AseCallbacks() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {counts.active > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 text-rose-600 border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-800 dark:hover:bg-rose-950/40"
+              disabled={clearingAll || loading}
+              onClick={handleClearAll}
+            >
+              <Trash2 className={`w-4 h-4 mr-2 ${clearingAll ? "animate-pulse" : ""}`} />
+              {clearingAll ? "Clearing…" : `Clear all (${counts.active})`}
+            </Button>
+          )}
           <Button asChild variant="outline" size="sm" className="h-9">
             <Link to="/ase/team-console">
               <Phone className="w-4 h-4 mr-2 text-primary" />
@@ -215,6 +281,7 @@ export default function AseCallbacks() {
               key={cb.id}
               callback={cb}
               calling={callingId === cb.id}
+              removing={removingId === cb.id}
               onCall={async (item) => {
                 try {
                   setCallingId(item.id);
@@ -232,6 +299,7 @@ export default function AseCallbacks() {
               }}
               onSubmit={(item) => setCompletingCallback(item)}
               onOpenContext={(item) => setContextCallback(item)}
+              onRemove={handleRemoveCallback}
             />
           ))}
         </div>

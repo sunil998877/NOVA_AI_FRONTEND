@@ -646,7 +646,7 @@ function Campaigns() {
         onAddRecipients={(c) => {
           const next = c || viewRecipientsCampaign;
           setViewRecipientsOpen(false);
-          // Defer so Radix can release pointer-events/scroll-lock before opening the next dialog
+          
           window.setTimeout(() => openAddRecipients(next), 0);
         }}
       />
