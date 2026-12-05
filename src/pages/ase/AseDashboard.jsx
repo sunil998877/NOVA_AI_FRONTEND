@@ -41,7 +41,7 @@ const defaultDashboardMetrics = {
   conversionRate: "0%",
 };
 
-export default function AseDashboard() {
+export default function AseDashboard({ compact = false }) {
   const [metrics, setMetrics] = useState(defaultDashboardMetrics);
   const [callbacks, setCallbacks] = useState([]);
   const [leads, setLeads] = useState([]);
@@ -76,9 +76,9 @@ export default function AseDashboard() {
           .then((q) => {
             if (isMounted && q) setQueueStatus(q);
           })
-          .catch(() => {});
+          .catch(() => { });
       } catch (err) {
-        
+
       } finally {
         if (isMounted) setRefreshing(false);
       }
@@ -95,14 +95,14 @@ export default function AseDashboard() {
           .then((q) => {
             if (isMounted && q) setQueueStatus(q);
           })
-          .catch(() => {});
+          .catch(() => { });
       };
       socket?.on("lead_import_progress", onQueueEvent);
       socket?.on("lead_import_completed", onQueueEvent);
       socket?.on("company_research_completed", onQueueEvent);
       socket?.on("email_personalization_completed", onQueueEvent);
     } catch {
-      
+
     }
 
     return () => {
@@ -128,7 +128,7 @@ export default function AseDashboard() {
 
   return (
     <div className="flex flex-col gap-6 w-full min-w-0">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {!compact && (<div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-3xl font-bold tracking-tight">Sales Operations Overview</h1>
@@ -154,7 +154,7 @@ export default function AseDashboard() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      )}{" "}<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Ingested Leads</CardTitle>
@@ -210,37 +210,38 @@ export default function AseDashboard() {
           </CardContent>
         </Card>
       </div>
-
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Autonomous Pipeline Funnel</CardTitle>
-              <CardDescription>Live distribution of active leads across lifecycle states</CardDescription>
-            </div>
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/ase/pipeline">
-                Open Kanban <ArrowUpRight className="ml-1 w-4 h-4" />
-              </Link>
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
-            {pipelineStages.map((stage) => (
-              <div key={stage.label} className="p-3 border rounded-lg bg-card text-card-foreground">
-                <div className="flex items-center gap-1.5 mb-1">
-                  <div className={`w-2 h-2 rounded-full ${stage.color}`} />
-                  <span className="text-xs font-medium text-muted-foreground">{stage.label}</span>
-                </div>
-                <div className="text-2xl font-bold">{stage.count}</div>
+      {!compact && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Autonomous Pipeline Funnel</CardTitle>
+                <CardDescription>Live distribution of active leads across lifecycle states</CardDescription>
               </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/ase/pipeline">
+                  Open Kanban <ArrowUpRight className="ml-1 w-4 h-4" />
+                </Link>
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+              {pipelineStages.map((stage) => (
+                <div key={stage.label} className="p-3 border rounded-lg bg-card text-card-foreground">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <div className={`w-2 h-2 rounded-full ${stage.color}`} />
+                    <span className="text-xs font-medium text-muted-foreground">{stage.label}</span>
+                  </div>
+                  <div className="text-2xl font-bold">{stage.count}</div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
-      {queueStatus && (
+      {!compact && queueStatus && (
         <Card>
           <CardHeader>
             <CardTitle>Background Jobs</CardTitle>

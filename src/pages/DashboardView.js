@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -15,9 +15,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../co
 import { useWorkspaceData } from "../hooks/useWorkspaceData";
 import { formatDate, relativeTime } from "../lib/auth";
 import { campaignMetrics, normalizeCampaignStatus } from "../lib/campaigns";
+import AseDashboard from "./ase/AseDashboard";
 
 function DashboardView() {
   const { campaigns, mails, stats, loading, error } = useWorkspaceData();
+  const [activeView, setActiveView] = useState("all");
 
   const scheduled = campaigns.filter((item) => normalizeCampaignStatus(item) === "scheduled");
   const drafts = campaigns.filter((item) => normalizeCampaignStatus(item) === "draft");
@@ -72,15 +74,40 @@ function DashboardView() {
             Today&apos;s queue, activity, and the next actions that keep campaigns moving.
           </p>
         </div>
-        <Button asChild className="w-full sm:w-auto">
-          <Link to="/campaigns">
-            <Mail />
-            Open campaigns
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-full border border-border bg-muted/40 p-1">
+            {[
+              { id: "all", label: "All" },
+              { id: "campaigns", label: "Email Campaigns" },
+              { id: "ase", label: "ASE Dashboard" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveView(tab.id)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  activeView === tab.id
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <Button asChild className="w-full rounded-full sm:w-auto">
+            <Link to="/campaigns">
+              <Mail />
+              Open campaigns
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
+
+      {activeView !== "ase" && (
+        <>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((item) => (
@@ -152,6 +179,14 @@ function DashboardView() {
           </CardContent>
         </Card>
       </div>
+        </>
+      )}
+
+      {activeView !== "campaigns" && (
+        <div className={activeView === "all" ? "pt-4 border-t border-border/60" : ""}>
+          <AseDashboard compact />
+        </div>
+      )}
     </div>
   );
 }
