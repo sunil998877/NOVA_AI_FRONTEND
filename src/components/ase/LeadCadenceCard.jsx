@@ -194,11 +194,48 @@ function Stat({ label, value }) {
   );
 }
 
+function cadenceScoreColor(score) {
+  if (score >= 65) return "text-emerald-600";
+  if (score >= 60) return "text-amber-600";
+  return "text-destructive";
+}
+
+function cadenceBandLabel(band, score) {
+  const b = String(band || "").toUpperCase();
+  if (b === "EXCELLENT" || score >= 90) return "Excellent";
+  if (b === "GOOD" || score >= 65) return "Good";
+  if (b === "NEEDS_IMPROVEMENT" || score >= 60) return "Needs Improvement";
+  if (b === "POOR" || score < 60) return "Poor";
+  return band || "";
+}
+
+function CadenceQualityMeter({ score, band }) {
+  if (score == null) return null;
+  const width = Math.max(0, Math.min(100, Number(score)));
+  return (
+    <div className="flex items-center gap-2 min-w-[140px]">
+      <div className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden">
+        <div
+          className={`h-full rounded-full ${width >= 65 ? "bg-emerald-500" : width >= 60 ? "bg-amber-500" : "bg-destructive"}`}
+          style={{ width: `${width}%` }}
+        />
+      </div>
+      <span className={`text-xs font-semibold tabular-nums ${cadenceScoreColor(score)}`}>
+        {score}/100 · {cadenceBandLabel(band, score)}
+      </span>
+    </div>
+  );
+}
+
 function EmailApproval({ step, timezone, busy, onApprove, onReject }) {
   const draft = step.draft || {};
   const [subject, setSubject] = useState(draft.subject || "");
   const [text, setText] = useState(draft.text || "");
   const research = draft.research || {};
+  const breakdown = draft.quality_breakdown || {};
+  const warnings = Array.isArray(draft.validation_warnings) ? draft.validation_warnings : [];
+  const risk = draft.risk || null;
+  const isAiDraft = draft.generator === "ai" || String(draft.generator || "").includes("openai");
   const edited = subject !== (draft.subject || "") || text !== (draft.text || "");
 
   return (
@@ -214,11 +251,16 @@ function EmailApproval({ step, timezone, busy, onApprove, onReject }) {
           {draft.reviewReasons.map((reason) => <li key={reason}>{reason}</li>)}
         </ul>
       )}
+      {risk?.reason && (
+        <p className="text-[11px] text-amber-800 dark:text-amber-300">
+          Approval status: {risk.label || "Needs review"} — {risk.reason}
+        </p>
+      )}
       <Input value={subject} onChange={(e) => setSubject(e.target.value)} className="h-8 text-xs" aria-label="Email subject" />
       <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={7} className="text-xs" aria-label="Email body" />
       <div className="text-[11px] text-muted-foreground space-y-0.5">
         <p>
-          Written by {draft.generator === "ai" ? "AI from verified research" : "a conservative template"} · research {research.qualityStatus || "none"}
+          Written by {isAiDraft ? "AI from verified research" : "a conservative template"} · research {research.qualityStatus || "none"}
           {research.researchedAt ? ` · researched ${formatDue(research.researchedAt)}` : ""}
         </p>
         {Array.isArray(research.sources) && research.sources.length > 0 && (
@@ -232,6 +274,26 @@ function EmailApproval({ step, timezone, busy, onApprove, onReject }) {
           </p>
         )}
       </div>
+      {(draft.quality_score != null || warnings.length > 0) && (
+        <div className="space-y-1.5 pt-1 border-t border-amber-200/70 dark:border-amber-900/50">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <span className="text-[11px] font-semibold text-muted-foreground">Quality score</span>
+            <CadenceQualityMeter score={draft.quality_score} band={draft.quality_band} />
+          </div>
+          {Object.keys(breakdown).length > 0 && (
+            <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground">
+              {Object.entries(breakdown).map(([key, value]) => (
+                <span key={key}>{key.replace(/([A-Z])/g, " $1").trim()}: {value.score}/{value.max}</span>
+              ))}
+            </div>
+          )}
+          {warnings.length > 0 && (
+            <p className="text-[11px] text-amber-800 dark:text-amber-300">
+              Warnings: {warnings.slice(0, 6).join(", ")}
+            </p>
+          )}
+        </div>
+      )}
       <div className="flex gap-2 justify-end">
         <Button size="sm" variant="outline" disabled={busy} onClick={() => onReject(step)}>Reject</Button>
         <Button size="sm" disabled={busy || !subject.trim() || !text.trim()} onClick={() => onApprove(step, edited ? { subject, text } : {})}>

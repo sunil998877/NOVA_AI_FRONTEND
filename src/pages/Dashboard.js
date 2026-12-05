@@ -28,6 +28,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../co
 import { CampaignFormDialog } from "../components/CampaignFormDialog";
 import { campaignApi } from "../lib/api";
 import { useAuth } from "../lib/AuthContext";
+import AseDashboard from "./ase/AseDashboard";
 import { useWorkspaceData } from "../hooks/useWorkspaceData";
 import { buildMonthlyData, buildWeeklyPerformance } from "../lib/campaigns";
 import { useToast } from "../components/ui/toast";
@@ -177,6 +178,7 @@ function Dashboard() {
   const { campaigns, mails, stats, loading, error, reload } = useWorkspaceData();
   const [showModal, setShowModal] = useState(false);
   const [period, setPeriod] = useState("7D");
+  const [activeView, setActiveView] = useState("all");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const chart = useChartColors();
@@ -225,13 +227,38 @@ function Dashboard() {
             Welcome{user?.fullName ? `, ${user.fullName.split(" ")[0]}` : ""} — your campaigns and tracking from NOVA.
           </p>
         </div>
-        <Button onClick={() => setShowModal(true)} className="w-full rounded-full sm:w-auto">
-          <Plus />
-          Add Email Campaign
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-full border border-border bg-muted/40 p-1">
+            {[
+              { id: "all", label: "All" },
+              { id: "campaigns", label: "Email Campaigns" },
+              { id: "ase", label: "ASE Dashboard" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveView(tab.id)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  activeView === tab.id
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <Button onClick={() => setShowModal(true)} className="w-full rounded-full sm:w-auto">
+            <Plus />
+            Add Email Campaign
+          </Button>
+        </div>
       </div>
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
+
+      {activeView !== "ase" && (
+        <>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {statsCards.map((stat) => (
@@ -317,6 +344,14 @@ function Dashboard() {
           </div>
         </CardContent>
       </Card>
+        </>
+      )}
+
+      {activeView !== "campaigns" && (
+        <div className={activeView === "all" ? "pt-4 border-t border-border/60" : ""}>
+          <AseDashboard />
+        </div>
+      )}
 
       <CampaignFormDialog
         open={showModal}
