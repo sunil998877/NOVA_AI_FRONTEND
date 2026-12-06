@@ -11,18 +11,18 @@ export function LandingSetup({ dark, acc, authed }) {
     <section
       id="setup"
       className={cn(
-        "relative pt-[calc(2rem+105px)] sm:pt-[calc(2.5rem+105px)] md:pt-[calc(2rem+105px)]",
+        "relative pt-14 pb-10 sm:pt-20 md:pt-[calc(2rem+105px)]",
         dark ? "bg-[#0A0E16]" : "bg-[#f7f5f0]"
       )}
       style={{ paddingBottom: 40 }}
     >
-      <div className="w-full px-0">
-        <div className="flex w-full flex-col items-center justify-center lg:flex-row lg:items-center" style={{ gap: 65 }}>
-          <div className="min-w-0 w-full lg:w-auto lg:max-w-xl lg:shrink-0">
+      <div className="w-full px-5 sm:px-8 md:px-10 lg:px-0">
+        <div className="flex w-full flex-col items-center justify-center gap-8 md:gap-12 lg:flex-row lg:items-center lg:gap-[65px]">
+          <div className="min-w-0 w-full text-center lg:w-auto lg:max-w-xl lg:shrink-0 lg:text-left">
             <p className={cn("text-sm font-bold uppercase tracking-[0.18em]", acc.text)}>{label}</p>
             <h2
               className={cn(
-                "mt-4 text-[3.15rem] font-extrabold leading-[0.95] tracking-tight sm:text-[4.1rem] md:text-[5rem] lg:text-[5.5rem]",
+                "mt-4 text-[2.85rem] font-extrabold leading-[0.96] tracking-tight sm:text-[3.5rem] md:text-[5rem] md:leading-[0.95] lg:text-[5.5rem]",
                 dark ? "text-white" : "text-neutral-950"
               )}
             >
@@ -34,14 +34,14 @@ export function LandingSetup({ dark, acc, authed }) {
             </h2>
             <p
               className={cn(
-                "mt-6 max-w-lg text-[19px] leading-[1.65] sm:text-xl",
+                "mx-auto mt-4 max-w-lg text-base leading-[1.65] sm:mt-6 sm:text-xl lg:mx-0",
                 dark ? "text-slate-400" : "text-[#666666]"
               )}
             >
               {body}
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
               {steps.map((step) => (
                 <Link
                   key={step.n}

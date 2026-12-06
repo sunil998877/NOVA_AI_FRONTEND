@@ -17,11 +17,11 @@ export function LandingFaq({ dark, acc }) {
     >
       <div className="mx-auto w-full max-w-[1260px] px-5 sm:px-8 md:px-10">
         <div className="grid items-start gap-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
-          <div>
+          <div className="text-center lg:text-left">
             <p className={cn("text-sm font-bold uppercase tracking-[0.18em]", acc.text)}>{label}</p>
             <h2
               className={cn(
-                "mt-4 text-[2.85rem] font-extrabold leading-[0.95] tracking-tight sm:text-[3.75rem] md:text-[4.6rem] lg:text-[5rem]",
+                "mt-4 text-[2.65rem] font-extrabold leading-[0.98] tracking-tight sm:text-[3.75rem] md:text-[4.6rem] md:leading-[0.95] lg:text-[5rem]",
                 dark ? "text-white" : "text-neutral-950"
               )}
             >

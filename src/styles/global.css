@@ -234,7 +234,7 @@
 
 @media (max-width: 639px) {
   .landing-cta-title {
-    font-size: clamp(1.75rem, 8.5vw, 2.5rem);
+    font-size: clamp(2.35rem, 10.5vw, 3.1rem);
   }
 }
 
