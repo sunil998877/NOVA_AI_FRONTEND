@@ -5,12 +5,12 @@ import { frame } from "./landingTheme";
 
 export function LandingOverview({ dark, acc }) {
   return (
-    <section id="campaigns" className={cn("relative left-[calc(-2rem-2px)] sm:left-[calc(-2rem-2px)] md:left-[calc(-2.5rem-2px)] lg:left-[calc(-3rem-2px)] xl:left-[calc(-3.5rem-2px)] pt-6 pb-16 sm:pt-8 sm:pb-20 md:pt-28 md:pb-24", dark ? "bg-[#0A0E16]" : "bg-[#f7f5f0]")}>
+    <section id="campaigns" className={cn("relative left-0 md:left-[calc(-2.5rem-2px)] lg:left-[calc(-3rem-2px)] xl:left-[calc(-3.5rem-2px)] pt-[calc(1.5rem+25px)] pb-12 sm:pt-[calc(2rem+25px)] sm:pb-16 md:pt-28 md:pb-24", dark ? "bg-[#0A0E16]" : "bg-[#f7f5f0]")}>
       <div className={frame}>
-        <p className={cn("text-xs font-bold uppercase tracking-[0.18em]", acc.text)}>Overview</p>
+        <p className={cn("text-center text-xs font-bold uppercase tracking-[0.18em] md:text-left", acc.text)}>Overview</p>
         <h2
           className={cn(
-            "landing-overview-title mt-2 w-max max-w-none text-[2.85rem] font-extrabold leading-[0.95] tracking-tight sm:text-[3.75rem] md:text-[4.6rem] lg:text-[5.5rem] xl:text-[6rem]",
+            "landing-overview-title mt-2 w-full max-w-full text-center text-[2.25rem] font-extrabold leading-[0.98] tracking-tight sm:text-[3.25rem] md:w-max md:max-w-none md:text-left md:text-[4.6rem] md:leading-[0.95] lg:text-[5.5rem] xl:text-[6rem]",
             dark ? "text-white" : "text-neutral-950"
           )}
         >
@@ -20,12 +20,12 @@ export function LandingOverview({ dark, acc }) {
         </h2>
 
         <div className="mt-[9px] grid items-center gap-10 sm:mt-[13px] lg:mt-[17px] lg:grid-cols-[1.15fr_0.85fr] lg:gap-[7%]">
-          <div style={{ marginTop: 35 }}>
+          <div className="mt-5 md:mt-[35px]">
             <img
               src="/landing/overview-dashboard.jpg"
               alt="NOVA decision engine — next action probabilities for email, call, and wait"
-              className="block h-auto w-full shadow-2xl transition hover:scale-[1.02] duration-300"
-              style={{ objectFit: "contain", borderRadius: 40 }}
+              className="block h-auto w-full rounded-[24px] shadow-2xl transition duration-300 hover:scale-[1.02] md:rounded-[40px]"
+              style={{ objectFit: "contain" }}
             />
           </div>
 

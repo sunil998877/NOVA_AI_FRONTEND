@@ -52,8 +52,7 @@ function Landing() {
 
       <div className={cn("relative", dark ? "bg-[#0A0E16]" : "bg-[#f7f5f0]")}>
         <div
-          className="relative z-10 flex min-h-[calc(100svh-2.25rem)] flex-col overflow-hidden bg-[#0A0E16] sm:min-h-[calc(100svh-2.625rem)] lg:min-h-[calc(100svh-3rem)]"
-          style={{ borderTopLeftRadius: 55, borderTopRightRadius: 55 }}
+          className="relative z-10 flex min-h-0 flex-col overflow-hidden rounded-t-[50px] bg-[#0A0E16] sm:min-h-[calc(100svh-2.625rem)] md:rounded-t-[55px] lg:min-h-[calc(100svh-3rem)]"
         >
           <LandingGetStarted acc={acc} authed={authed} />
           <LandingFooter />

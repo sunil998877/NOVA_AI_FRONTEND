@@ -9,8 +9,8 @@ import { PhoneMockup } from "./PhoneMockup";
 
 export function LandingHero({ dark, acc, authed }) {
   return (
-    <section className={`relative grid items-start gap-10 overflow-x-clip pb-0 pt-12 sm:gap-12 sm:pt-14 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8 lg:pt-14 xl:gap-12 ${frame}`}>
-      <motion.div variants={stagger} initial="hidden" animate="show" className="min-w-0 pt-6 sm:pt-8 lg:pt-20">
+    <section className={`relative grid items-start gap-8 overflow-x-clip pb-0 pt-6 sm:gap-12 sm:pt-14 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8 lg:pt-14 xl:gap-12 ${frame}`}>
+      <motion.div variants={stagger} initial="hidden" animate="show" className="min-w-0 pt-2 text-center sm:pt-8 lg:pt-20 lg:text-left">
         <motion.h1
           variants={fadeUp}
           className={cn(
@@ -22,10 +22,10 @@ export function LandingHero({ dark, acc, authed }) {
           <span className="mt-1 block">Watch them</span>
           <span className="mt-1 block">perform.</span>
         </motion.h1>
-        <motion.p variants={fadeUp} className={cn("mt-6 max-w-md text-base leading-relaxed sm:mt-8 sm:text-lg", dark ? "text-slate-400" : "text-neutral-500")}>
+        <motion.p variants={fadeUp} className={cn("mx-auto mt-4 max-w-md text-[15px] leading-relaxed sm:mt-8 sm:text-lg lg:mx-0", dark ? "text-slate-400" : "text-neutral-500")}>
           The ONNX model ranks email, call, and wait for each lead. Consent and fatigue rules stay in charge, then you open the console and keep scoring.
         </motion.p>
-        <motion.div variants={fadeUp} className="mt-8 flex w-full flex-col gap-3 sm:flex-row">
+        <motion.div variants={fadeUp} className="mt-6 flex w-full flex-col gap-3 sm:mt-8 sm:flex-row">
           <Button asChild size="lg" className={cn("h-11 w-full rounded-full px-6 shadow-none sm:w-auto", acc.btn)}>
             <Link to={authed ? "/dashboard" : "/signup"}>
               {authed ? "Go to admin dashboard" : "Start sending"}

@@ -73,12 +73,12 @@ const links = [
 export function LandingFooter() {
   return (
     <footer className="border-t border-white/10">
-      <div className={`flex flex-col gap-4 py-4 sm:gap-5 sm:py-5 lg:flex-row lg:items-center lg:justify-between lg:py-5 ${navFrame}`}>
+      <div className={`flex flex-col gap-5 py-6 sm:gap-5 sm:py-5 lg:flex-row lg:items-center lg:justify-between lg:py-5 ${navFrame}`}>
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-4">
             <a href="#top" className="flex items-center gap-2 text-white">
-              <NovaMark className="size-7 rounded-md" dark={false} />
-              <span className="text-[15px] font-semibold tracking-tight">NOVA</span>
+              <NovaMark className="size-8 rounded-md lg:size-7" dark={false} />
+              <span className="text-base font-semibold tracking-tight lg:text-[15px]">NOVA</span>
             </a>
             <div className="flex items-center gap-1">
               {socials.map((item) => (
@@ -95,20 +95,20 @@ export function LandingFooter() {
               ))}
             </div>
           </div>
-          <span className="w-fit rounded-md border border-white/10 bg-black px-2.5 py-1 text-[11px] font-medium tracking-wide text-white/70">
+          <span className="w-fit rounded-md border border-white/10 bg-black px-3 py-1 text-xs font-medium tracking-wide text-white/75 lg:px-2.5 lg:text-[11px] lg:text-white/70">
             Campaigns · Tracking
           </span>
         </div>
 
         <div className="flex flex-1 flex-col gap-3 lg:items-end">
-          <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-white/55">
+          <nav className="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[15px] text-white/65 lg:gap-y-2 lg:text-[13px] lg:text-white/55">
             {links.map((item) => (
               <a key={item.label} href={item.href} className="transition-colors hover:text-white">
                 {item.label}
               </a>
             ))}
           </nav>
-          <p className="text-[13px] text-white/40">© 2026 NOVA. All rights reserved.</p>
+          <p className="text-sm text-white/45 lg:text-[13px] lg:text-white/40">© 2026 NOVA. All rights reserved.</p>
         </div>
 
         <a

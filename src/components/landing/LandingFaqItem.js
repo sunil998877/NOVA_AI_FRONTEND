@@ -9,9 +9,9 @@ export function LandingFaqItem({ dark, acc, question, answer, open, onToggle }) 
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className="flex w-full items-center justify-between gap-6 py-5 text-left sm:py-6"
+        className="flex w-full items-center justify-between gap-4 py-4 text-left sm:gap-6 sm:py-6"
       >
-        <span className={cn("text-xl font-semibold sm:text-[22px] md:text-2xl", dark ? "text-white" : "text-neutral-950")}>
+        <span className={cn("text-[17px] font-semibold sm:text-[22px] md:text-2xl", dark ? "text-white" : "text-neutral-950")}>
           {question}
         </span>
         <Plus

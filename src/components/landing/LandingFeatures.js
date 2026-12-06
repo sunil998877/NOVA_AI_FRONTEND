@@ -34,7 +34,7 @@ export function LandingFeatures({ dark, acc }) {
           </h2>
           <p
             className={cn(
-              "mt-6 max-w-2xl text-[19px] leading-[1.65] sm:mt-8 sm:text-xl",
+              "mt-4 max-w-2xl text-base leading-[1.65] sm:mt-8 sm:text-xl",
               dark ? "text-slate-400" : "text-[#666666]"
             )}
           >
