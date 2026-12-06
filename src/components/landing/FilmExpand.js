@@ -80,7 +80,12 @@ export function FilmExpand({ dark }) {
             <span className="text-xs sm:text-sm font-black uppercase tracking-[0.22em] text-[#ef5a2e]">
               NOVA AI FILM
             </span>
-            <span className="film-hud-scene rounded-full bg-white/10 border border-white/10 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-[11px] font-bold tracking-wider text-white/80">
+            <span className={cn(
+              "film-hud-scene rounded-full border px-2.5 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-[11px] font-bold tracking-wider",
+              dark
+                ? "bg-white/10 border-white/10 text-white/80"
+                : "bg-neutral-900/[0.06] border-neutral-900/10 text-neutral-700"
+            )}>
               SCENE 0{scene + 1} / 05
             </span>
           </div>
@@ -101,24 +106,50 @@ export function FilmExpand({ dark }) {
             )}
           >
             <div className="max-w-3xl lg:max-w-4xl mx-auto flex flex-col items-center">
-              <span className="inline-block rounded-full bg-[#ef5a2e]/20 border border-[#ef5a2e]/40 px-3.5 py-1 text-[11px] sm:px-4 sm:py-1.5 sm:text-sm font-extrabold uppercase tracking-widest text-[#ff7a45] mb-3 sm:mb-4 shadow-sm">
+              <span className={cn(
+                "inline-block rounded-full border px-3.5 py-1 text-[11px] sm:px-4 sm:py-1.5 sm:text-sm font-extrabold uppercase tracking-widest mb-3 sm:mb-4 shadow-sm",
+                dark
+                  ? "bg-[#ef5a2e]/20 border-[#ef5a2e]/40 text-[#ff7a45]"
+                  : "bg-[#ef5a2e]/12 border-[#ef5a2e]/30 text-[#d9481e]"
+              )}>
                 01 · Intelligent Campaign Launch
               </span>
-              <h2 className="film-hero-title text-3xl sm:text-6xl lg:text-7xl font-black leading-[1.05] tracking-tight text-white drop-shadow-md">
+              <h2 className={cn(
+                "film-hero-title text-3xl sm:text-6xl lg:text-7xl font-black leading-[1.05] tracking-tight",
+                dark ? "text-white drop-shadow-md" : "text-neutral-950"
+              )}>
                 Launch campaigns. <br />
                 <span className="text-[#ef5a2e]">Watch them perform.</span>
               </h2>
-              <p className="mt-4 sm:mt-5 text-sm sm:text-xl lg:text-2xl leading-relaxed text-slate-300 max-w-2xl font-medium">
+              <p className={cn(
+                "mt-4 sm:mt-5 text-sm sm:text-xl lg:text-2xl leading-relaxed max-w-2xl font-medium",
+                dark ? "text-slate-300" : "text-neutral-600"
+              )}>
                 Self-optimizing AI models crafting magnetic email copy, precision audience segmentation, and live delivery telemetry.
               </p>
               <div className="mt-5 sm:mt-7 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-                <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 sm:px-4 sm:py-1.5 text-[11px] sm:text-sm font-bold text-white shadow-sm">
+                <span className={cn(
+                  "rounded-full border px-3 py-1 sm:px-4 sm:py-1.5 text-[11px] sm:text-sm font-bold shadow-sm",
+                  dark
+                    ? "bg-white/10 border-white/15 text-white"
+                    : "bg-white/80 border-neutral-900/10 text-neutral-800"
+                )}>
                   ✦ 99.8% Deliverability
                 </span>
-                <span className="rounded-full bg-[#ef5a2e]/25 border border-[#ef5a2e]/50 px-3 py-1 sm:px-4 sm:py-1.5 text-[11px] sm:text-sm font-bold text-[#ff8a5b]">
+                <span className={cn(
+                  "rounded-full border px-3 py-1 sm:px-4 sm:py-1.5 text-[11px] sm:text-sm font-bold",
+                  dark
+                    ? "bg-[#ef5a2e]/25 border-[#ef5a2e]/50 text-[#ff8a5b]"
+                    : "bg-[#ef5a2e]/15 border-[#ef5a2e]/35 text-[#d9481e]"
+                )}>
                   ⚡ Real-Time Telemetry
                 </span>
-                <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 sm:px-4 sm:py-1.5 text-[11px] sm:text-sm font-bold text-white shadow-sm">
+                <span className={cn(
+                  "rounded-full border px-3 py-1 sm:px-4 sm:py-1.5 text-[11px] sm:text-sm font-bold shadow-sm",
+                  dark
+                    ? "bg-white/10 border-white/15 text-white"
+                    : "bg-white/80 border-neutral-900/10 text-neutral-800"
+                )}>
                   🎯 Precision AI Targeting
                 </span>
               </div>
@@ -269,10 +300,16 @@ export function FilmExpand({ dark }) {
             <div className="size-16 sm:size-24 rounded-2xl sm:rounded-3xl bg-[#ef5a2e] flex items-center justify-center text-white text-2xl sm:text-4xl font-black shadow-[0_22px_60px_rgba(239,90,46,0.65)]">
               N
             </div>
-            <h2 className="mt-5 sm:mt-6 text-3xl sm:text-6xl font-black tracking-tight text-white drop-shadow-lg">
+            <h2 className={cn(
+              "mt-5 sm:mt-6 text-3xl sm:text-6xl font-black tracking-tight",
+              dark ? "text-white drop-shadow-lg" : "text-neutral-950"
+            )}>
               NOVA AI Marketer
             </h2>
-            <p className="mt-2.5 sm:mt-3 text-sm sm:text-xl font-semibold text-slate-300 max-w-lg">
+            <p className={cn(
+              "mt-2.5 sm:mt-3 text-sm sm:text-xl font-semibold max-w-lg",
+              dark ? "text-slate-300" : "text-neutral-600"
+            )}>
               The high-performance AI engine for automated campaign growth.
             </p>
             <div className="mt-5 sm:mt-6 inline-flex items-center gap-2 rounded-full bg-[#ef5a2e] px-5 py-2 sm:px-7 sm:py-2.5 text-xs sm:text-base font-bold text-white shadow-xl">
