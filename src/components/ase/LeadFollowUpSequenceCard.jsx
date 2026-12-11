@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   CalendarClock,
   CheckCircle2,
@@ -17,13 +17,24 @@ import {
   Send,
   AlertTriangle,
   Info,
+  Phone,
+  Mail,
 } from "lucide-react";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "../ui/dialog";
 import { useToast } from "../ui/toast";
+import { useSocket } from "../../context/SocketContext";
 import { followUpService } from "../../services/followUp.service";
+import { cadenceApi } from "../../lib/api";
+import { STEP_STATUS_META, formatDue, humanize } from "../../lib/cadence";
+import {
+  buildFollowUpDisplayState,
+  shouldRefreshFollowUpPause,
+  shouldRefreshLeadOutreach,
+} from "../../lib/leadOutreachSync.mjs";
+import { CadenceEnrollDialog } from "./CadenceEnrollDialog";
 
 function formatFollowUpDate(value) {
   if (!value) return null;
@@ -79,38 +90,147 @@ const STEP_DEFINITIONS = [
   },
 ];
 
-export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
+const CADENCE_PAUSABLE = new Set(["ACTIVE", "NEEDS_REVIEW"]);
+const CADENCE_RESUMABLE = new Set(["PAUSED", "NEEDS_REVIEW", "HANDOFF", "CALLBACK", "REPLIED"]);
+
+function cadenceActionLabel(action) {
+  const act = String(action || "").toUpperCase();
+  if (act === "CALL") return "Call";
+  if (act === "EMAIL") return "Email";
+  if (act === "HUMAN_REVIEW") return "Review";
+  if (act === "CLOSE") return "Close";
+  return humanize(act);
+}
+
+function getCadenceStepBadge(status, channelState) {
+  const st = String(status || "").toUpperCase();
+  if (st === "DONE") {
+    return (
+      <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 text-[9px]">
+        {channelState === "SENT" ? "Delivered" : "Done"}
+      </Badge>
+    );
+  }
+  if (st === "SCHEDULED") {
+    return <Badge variant="outline" className="text-blue-500 border-blue-500/30 text-[9px]">Scheduled</Badge>;
+  }
+  if (st === "EXECUTING" || st === "AWAITING_OUTCOME" || st === "PENDING_APPROVAL") {
+    return (
+      <Badge className="bg-amber-500/15 text-amber-600 border-amber-500/30 text-[9px]">
+        {STEP_STATUS_META[st] || humanize(st)}
+      </Badge>
+    );
+  }
+  if (st === "FAILED") {
+    return <Badge variant="destructive" className="text-[9px]">Failed</Badge>;
+  }
+  if (st === "SKIPPED" || st === "CANCELLED") {
+    return <Badge variant="outline" className="text-slate-400 border-slate-500/30 text-[9px]">{STEP_STATUS_META[st] || humanize(st)}</Badge>;
+  }
+  return <Badge variant="outline" className="text-slate-500 border-slate-400/30 text-[9px]">Upcoming</Badge>;
+}
+
+export default function LeadFollowUpSequenceCard({ lead, refreshKey = 0, onUpdated }) {
   const { success, error: toastError } = useToast();
-  const [journey, setJourney] = useState({ enrollments: [], tasks: [] });
+  const { socket } = useSocket();
+  const [journey, setJourney] = useState({ enrollments: [], tasks: [], cadence: null });
   const [loading, setLoading] = useState(true);
   const [previewTask, setPreviewTask] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [stopModalOpen, setStopModalOpen] = useState(false);
   const [stopReason, setStopReason] = useState("");
+  const [cadenceEnrollOpen, setCadenceEnrollOpen] = useState(false);
+  const didMountSyncRef = useRef(false);
+  const leadId = lead?.id;
 
-  useEffect(() => {
-    if (lead?.id) {
-      loadJourney();
-    }
-  }, [lead?.id]);
-
-  const loadJourney = async () => {
+  const loadJourney = useCallback(async (isInitial = false) => {
+    if (!leadId) return;
     try {
-      setLoading(true);
-      const data = await followUpService.getLeadJourney(lead.id);
-      setJourney(data || { enrollments: [], tasks: [] });
+      if (isInitial) {
+        setLoading(true);
+      }
+      const data = await followUpService.getLeadJourney(leadId);
+      let next = data || { enrollments: [], tasks: [], cadence: null };
+      if (next.cadence === undefined) {
+        const cadRes = await cadenceApi.getLead(leadId).catch(() => null);
+        next = { ...next, cadence: cadRes?.data || null };
+      }
+      setJourney(next);
     } catch (_) {
     } finally {
-      setLoading(false);
+      if (isInitial) {
+        setLoading(false);
+      }
     }
-  };
+  }, [leadId]);
 
+  useEffect(() => {
+    if (leadId) {
+      loadJourney(true);
+    }
+  }, [leadId, loadJourney]);
+
+  useEffect(() => {
+    if (!leadId) return undefined;
+    const timer = setInterval(() => {
+      loadJourney(false);
+    }, 8000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        loadJourney(false);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [leadId, loadJourney]);
+
+  useEffect(() => {
+    if (!didMountSyncRef.current) {
+      didMountSyncRef.current = true;
+      return;
+    }
+    loadJourney(false);
+  }, [refreshKey, lead?.status, lead?.do_not_contact, lead?.metadata?.outreach_email?.sent_at, loadJourney]);
+
+  useEffect(() => {
+    if (!socket || !leadId) return undefined;
+    const onLeadEvent = (envelope) => {
+      if (shouldRefreshLeadOutreach(envelope, leadId)) {
+        loadJourney(false);
+      }
+    };
+    const onFollowUpPaused = (payload) => {
+      if (shouldRefreshFollowUpPause(payload, leadId)) {
+        loadJourney(false);
+      }
+    };
+    socket.on("ase:lead_event", onLeadEvent);
+    socket.on("followup:paused", onFollowUpPaused);
+    return () => {
+      socket.off("ase:lead_event", onLeadEvent);
+      socket.off("followup:paused", onFollowUpPaused);
+    };
+  }, [socket, leadId, loadJourney]);
+
+  const display = buildFollowUpDisplayState({
+    lead,
+    journey,
+    cadence: journey?.cadence || null,
+  });
+  const isCadenceMode = display.mode === "cadence";
   const activeEnrollment = journey.enrollments?.find((e) => e.status === "ACTIVE" || e.status === "active") || journey.enrollments?.[0] || null;
   const tasks = journey.tasks || [];
 
-  const completedStepsCount = tasks.filter((t) => t.status === "SENT").length;
-  const remainingStepsCount = Math.max(0, 5 - completedStepsCount);
+  const completedStepsCount = isCadenceMode
+    ? display.doneCount
+    : tasks.filter((t) => t.status === "SENT").length;
+  const remainingStepsCount = isCadenceMode
+    ? display.remainingCount
+    : Math.max(0, 5 - completedStepsCount);
   const nextScheduledTask = [...tasks]
     .filter((t) => t.status === "SCHEDULED" || t.status === "PENDING")
     .sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at))[0];
@@ -118,6 +238,10 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
 
   const handleEnroll = async () => {
     if (!lead?.id) return;
+    if (isCadenceMode) {
+      setCadenceEnrollOpen(true);
+      return;
+    }
     try {
       setActionLoading(true);
       await followUpService.enrollLead(lead.id, {
@@ -125,7 +249,7 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
         research: lead.metadata?.company_research,
       });
       success("Lead Enrolled", "5-step date-wise follow-up sequence activated.");
-      await loadJourney();
+      await loadJourney(false);
       if (onUpdated) onUpdated();
     } catch (err) {
       toastError("Enrollment Error", err.message || "Failed to enroll lead");
@@ -135,6 +259,20 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
   };
 
   const handlePause = async () => {
+    if (isCadenceMode) {
+      try {
+        setActionLoading(true);
+        await cadenceApi.pause(lead.id, "Paused from follow-up sequence");
+        success("Cadence Paused", "Future scheduled cadence steps safely paused.");
+        await loadJourney(false);
+        if (onUpdated) onUpdated();
+      } catch (err) {
+        toastError("Pause Error", err.message);
+      } finally {
+        setActionLoading(false);
+      }
+      return;
+    }
     if (!activeEnrollment) return;
     try {
       setActionLoading(true);
@@ -144,7 +282,7 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
         reason: "Manually paused via lead card",
       });
       success("Sequence Paused", "Future scheduled touches safely deferred.");
-      await loadJourney();
+      await loadJourney(false);
       if (onUpdated) onUpdated();
     } catch (err) {
       toastError("Pause Error", err.message);
@@ -154,6 +292,20 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
   };
 
   const handleResume = async () => {
+    if (isCadenceMode) {
+      try {
+        setActionLoading(true);
+        await cadenceApi.resume(lead.id, "Resumed from follow-up sequence");
+        success("Cadence Resumed", "Smart cadence follow-up is now active.");
+        await loadJourney(false);
+        if (onUpdated) onUpdated();
+      } catch (err) {
+        toastError("Resume Error", err.message);
+      } finally {
+        setActionLoading(false);
+      }
+      return;
+    }
     if (!activeEnrollment) return;
     try {
       setActionLoading(true);
@@ -162,7 +314,7 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
         id: activeEnrollment.id,
       });
       success("Sequence Resumed", "Automated sequence is now active.");
-      await loadJourney();
+      await loadJourney(false);
       if (onUpdated) onUpdated();
     } catch (err) {
       toastError("Resume Error", err.message);
@@ -172,6 +324,21 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
   };
 
   const handleConfirmStop = async () => {
+    if (isCadenceMode) {
+      try {
+        setActionLoading(true);
+        await cadenceApi.stop(lead.id, stopReason || "Stopped from follow-up sequence");
+        setStopModalOpen(false);
+        success("Cadence Stopped", "Cadence follow-up sequence stopped.");
+        await loadJourney(false);
+        if (onUpdated) onUpdated();
+      } catch (err) {
+        toastError("Stop Error", err.message);
+      } finally {
+        setActionLoading(false);
+      }
+      return;
+    }
     if (!activeEnrollment) return;
     try {
       setActionLoading(true);
@@ -182,13 +349,22 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
       });
       setStopModalOpen(false);
       success("Sequence Stopped", "Follow-up sequence stopped. Audit records preserved.");
-      await loadJourney();
+      await loadJourney(false);
       if (onUpdated) onUpdated();
     } catch (err) {
       toastError("Stop Error", err.message);
     } finally {
       setActionLoading(false);
     }
+  };
+
+  const handleOpenCadencePreview = (item) => {
+    if (!item?.draft) return;
+    setPreviewTask({
+      step_number: item.day ? `Day ${item.day}` : item.title,
+      subject: item.draft.subject,
+      body_text: item.draft.text,
+    });
   };
 
   const handleOpenPreview = async (task) => {
@@ -210,7 +386,7 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
       setActionLoading(true);
       await followUpService.retryTask(taskId);
       success("Task Queued", "Follow-up touch queued for immediate dispatch.");
-      await loadJourney();
+      await loadJourney(false);
     } catch (err) {
       toastError("Retry Error", err.message);
     } finally {
@@ -218,10 +394,19 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
     }
   };
 
-  const isDncOrSuppressed = lead?.status === "dnc" || lead?.status === "unsubscribed" || lead?.do_not_contact === true || lead?.is_unsubscribed === true;
+  const isDncOrSuppressed = lead?.status === "dnc" || lead?.status === "unsubscribed" || lead?.status === "SUPPRESSED_DNC" || Boolean(lead?.do_not_contact) || lead?.is_unsubscribed === true;
 
   const getComputedStatus = () => {
     if (isDncOrSuppressed) return "Suppressed";
+    if (isCadenceMode) {
+      if (!display.enrollment) return "Pending Enrollment";
+      const cst = String(display.enrollment.status || "").toUpperCase();
+      if (cst === "ACTIVE") return "Active";
+      if (cst === "PAUSED" || cst === "REPLIED" || cst === "NEEDS_REVIEW" || cst === "CALLBACK" || cst === "HANDOFF") return "Paused";
+      if (cst === "COMPLETED") return "Completed";
+      if (cst === "STOPPED") return "Stopped";
+      return humanize(cst);
+    }
     if (!activeEnrollment) return "Pending Enrollment";
     const st = activeEnrollment.status?.toLowerCase() || "";
     if (st === "active") return "Active";
@@ -317,8 +502,11 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
     }
   };
 
-  const isPausedState = computedStatus === "Paused";
-  const isActiveState = computedStatus === "Active";
+  const cadenceStatus = String(display.enrollment?.status || "").toUpperCase();
+  const isPausedState = isCadenceMode ? (display.open && CADENCE_RESUMABLE.has(cadenceStatus)) : computedStatus === "Paused";
+  const isActiveState = isCadenceMode ? (display.open && CADENCE_PAUSABLE.has(cadenceStatus)) : computedStatus === "Active";
+  const canStartCadence = isCadenceMode && (!display.enrollment || !display.open) && !isDncOrSuppressed;
+  const canStopSequence = isCadenceMode ? display.open : (activeEnrollment && (isActiveState || isPausedState));
 
   return (
     <>
@@ -326,17 +514,24 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
         <div className="p-5 sm:p-6">
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 rounded-2xl bg-[#FFF2EB] text-[#EA580C] flex items-center justify-center shrink-0">
-              <CalendarClock className="w-6 h-6 stroke-[1.8]" />
+              {isCadenceMode ? <Phone className="w-6 h-6 stroke-[1.8]" /> : <CalendarClock className="w-6 h-6 stroke-[1.8]" />}
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2.5 flex-wrap">
                 <h2 className="text-[17px] sm:text-lg font-bold text-slate-900 dark:text-foreground tracking-tight">
-                  Automated Cold Email Follow-Up
+                  {isCadenceMode ? "Automated Cadence Follow-Up" : "Automated Cold Email Follow-Up"}
                 </h2>
                 {getStatusBadge()}
+                {isCadenceMode && display.enrollment?.status && (
+                  <Badge variant="outline" className="text-[10px]">
+                    {humanize(display.enrollment.status)}
+                  </Badge>
+                )}
               </div>
               <p className="text-slate-500 dark:text-muted-foreground text-xs sm:text-[13px] mt-1 font-normal leading-normal">
-                5-step date-wise progression calculated from initial send timestamp (Day 2, 7, 14, 28, 42)
+                {isCadenceMode
+                  ? `Smart cadence follow-up plan (${display.policyName}${display.timezone ? ` · ${display.timezone}` : ""})`
+                  : "5-step date-wise progression calculated from initial send timestamp (Day 2, 7, 14, 28, 42)"}
               </p>
             </div>
           </div>
@@ -366,19 +561,19 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
               </button>
             )}
 
-            {!activeEnrollment && !isDncOrSuppressed && (
+            {((!isCadenceMode && !activeEnrollment && !isDncOrSuppressed) || canStartCadence) && (
               <button
                 type="button"
                 onClick={handleEnroll}
-                disabled={actionLoading}
+                disabled={actionLoading || (isCadenceMode && !lead?.phone && !lead?.phone_e164)}
                 className="bg-[#FFF2EB] hover:bg-[#FFE6D8] text-[#EA580C] border border-[#FDBA74]/70 rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Play className="w-4 h-4 fill-[#EA580C] text-[#EA580C]" />
-                <span>Enroll in Follow-Up</span>
+                <span>{isCadenceMode ? (display.enrollment ? "Start New Cadence" : "Start Cadence") : "Enroll in Follow-Up"}</span>
               </button>
             )}
 
-            {activeEnrollment && (isActiveState || isPausedState) && (
+            {canStopSequence && (
               <button
                 type="button"
                 onClick={() => {
@@ -403,7 +598,7 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
             <div>
               <span className="text-[11px] text-muted-foreground block">Sequence Step</span>
               <span className="font-semibold text-foreground">
-                Step {activeEnrollment?.current_step || 1} of 5
+                Step {isCadenceMode ? display.currentStepNumber : (activeEnrollment?.current_step || 1)} of {isCadenceMode ? display.totalCount : 5}
               </span>
             </div>
             <div>
@@ -416,13 +611,21 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
               <span className="text-[11px] text-muted-foreground block">Next Due Action</span>
               <span className="font-semibold text-foreground flex items-center gap-1 font-mono text-[11px]">
                 <Clock className="w-3 h-3 text-primary inline" />
-                {nextScheduledTask?.scheduled_at ? formatFollowUpDate(nextScheduledTask.scheduled_at) : (activeEnrollment?.status === "COMPLETED" ? "Concluded" : "None")}
+                {isCadenceMode
+                  ? (display.nextItem?.dueAt
+                      ? formatDue(display.nextItem.dueAt, display.timezone)
+                      : (display.enrollment?.status === "COMPLETED" ? "Concluded" : "None"))
+                  : (nextScheduledTask?.scheduled_at
+                      ? formatFollowUpDate(nextScheduledTask.scheduled_at)
+                      : (activeEnrollment?.status === "COMPLETED" ? "Concluded" : "None"))}
               </span>
             </div>
             <div>
               <span className="text-[11px] text-muted-foreground block">Last Successful Execution</span>
               <span className="font-semibold text-foreground font-mono text-[11px]">
-                {lastExecutedTask?.sent_at ? formatFollowUpDate(lastExecutedTask.sent_at) : "None"}
+                {isCadenceMode
+                  ? (display.lastDoneItem?.completedAt ? formatDue(display.lastDoneItem.completedAt, display.timezone) : "None")
+                  : (lastExecutedTask?.sent_at ? formatFollowUpDate(lastExecutedTask.sent_at) : "None")}
               </span>
             </div>
           </div>
@@ -434,28 +637,126 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
             </div>
           )}
 
-          {!activeEnrollment && !isDncOrSuppressed && (
+          {!isCadenceMode && !activeEnrollment && !isDncOrSuppressed && (
             <div className="rounded-md bg-blue-500/10 border border-blue-500/30 p-2.5 text-xs text-blue-700 dark:text-blue-300 flex items-center gap-2">
               <Info className="w-4 h-4 shrink-0" />
               <span><strong>Automatic Enrollment:</strong> Lead is eligible. Sequence activates automatically once the initial campaign cold email is dispatched.</span>
             </div>
           )}
 
-          {activeEnrollment?.paused_reason && (
+          {isCadenceMode && !display.enrollment && !isDncOrSuppressed && (
+            <div className="rounded-md bg-blue-500/10 border border-blue-500/30 p-2.5 text-xs text-blue-700 dark:text-blue-300 flex items-center gap-2">
+              <Info className="w-4 h-4 shrink-0" />
+              <span><strong>Smart Cadence Follow-Up:</strong> This lead has a phone number, so follow-ups are managed by Smart Cadence instead of the email-only sequence.</span>
+            </div>
+          )}
+
+          {isCadenceMode && display.enrollment?.status_reason && (
+            <div className="rounded-md bg-amber-500/10 border border-amber-500/30 p-2.5 text-xs text-amber-700 dark:text-amber-300 flex items-center justify-between">
+              <span><strong>Status:</strong> {display.enrollment.status_reason}</span>
+              <Badge variant="outline" className="text-[9px]">{humanize(display.enrollment.status)}</Badge>
+            </div>
+          )}
+
+          {!isCadenceMode && activeEnrollment?.paused_reason && (
             <div className="rounded-md bg-amber-500/10 border border-amber-500/30 p-2.5 text-xs text-amber-700 dark:text-amber-300 flex items-center justify-between">
               <span><strong>Notice:</strong> {activeEnrollment.paused_reason}</span>
               <Badge variant="outline" className="text-[9px]">Reply Guard Active</Badge>
             </div>
           )}
 
-          {activeEnrollment?.stopped_reason && (
+          {!isCadenceMode && activeEnrollment?.stopped_reason && (
             <div className="rounded-md bg-rose-500/10 border border-rose-500/30 p-2.5 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between">
               <span><strong>Stopped Reason:</strong> {activeEnrollment.stopped_reason}</span>
               <Badge variant="outline" className="text-[9px]">Inactive</Badge>
             </div>
           )}
 
-          <div className="space-y-2">
+          {isCadenceMode ? (
+            <div className="space-y-2">
+              {display.items.map((item, idx) => {
+                const isDone = item.status === "DONE";
+                const isCurrent = ["SCHEDULED", "PENDING_APPROVAL", "EXECUTING", "AWAITING_OUTCOME"].includes(item.status);
+                const dueLabel = item.dueAt ? formatDue(item.dueAt, display.timezone) : null;
+                const doneLabel = item.completedAt ? formatDue(item.completedAt, display.timezone) : null;
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`flex items-center justify-between p-3 rounded-lg border transition-all ${isDone
+                      ? "bg-emerald-500/5 border-emerald-500/20"
+                      : isCurrent
+                        ? "bg-primary/5 border-primary/40 ring-1 ring-primary/20"
+                        : "bg-background border-border/70"
+                      }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${isDone
+                          ? "bg-emerald-500 text-white"
+                          : isCurrent
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-muted-foreground"
+                          }`}
+                      >
+                        {isDone ? <CheckCircle2 className="w-4 h-4" /> : idx + 1}
+                      </div>
+
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-xs text-foreground">
+                            {item.title}
+                          </span>
+                          <Badge variant="outline" className="text-[9px] font-mono inline-flex items-center gap-1">
+                            {item.action === "CALL" && <Phone className="w-2.5 h-2.5" />}
+                            {item.action === "EMAIL" && <Mail className="w-2.5 h-2.5" />}
+                            {cadenceActionLabel(item.action)}
+                          </Badge>
+                          {getCadenceStepBadge(item.status, item.channelState)}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                          {item.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="text-right text-xs">
+                        {isDone && doneLabel ? (
+                          <div className="text-emerald-600 font-medium text-[11px]">
+                            {item.channelState === "SENT" ? "Sent" : "Done"} {doneLabel}
+                          </div>
+                        ) : dueLabel ? (
+                          <div className="text-muted-foreground text-[11px] flex items-center gap-1 justify-end">
+                            <Clock className="w-3 h-3 text-primary" />
+                            <span>{item.isPlanned ? "Est." : "Due"} {dueLabel}</span>
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground text-[11px]">
+                            {item.isPlanned ? "Planned" : "Unscheduled"}
+                          </span>
+                        )}
+                      </div>
+
+                      {item.draft?.subject && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleOpenCadencePreview(item)}
+                          className="h-7 px-2 text-xs gap-1"
+                          title="Preview Cadence Email"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Preview</span>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="space-y-2">
             {STEP_DEFINITIONS.map((def) => {
               const task = tasks.find((t) => t.step_number === def.step);
               const isDone = task?.status === "SENT";
@@ -466,23 +767,21 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
               return (
                 <div
                   key={def.step}
-                  className={`flex items-center justify-between p-3 rounded-lg border transition-all ${
-                    isDone
-                      ? "bg-emerald-500/5 border-emerald-500/20"
-                      : isCurrent
+                  className={`flex items-center justify-between p-3 rounded-lg border transition-all ${isDone
+                    ? "bg-emerald-500/5 border-emerald-500/20"
+                    : isCurrent
                       ? "bg-primary/5 border-primary/40 ring-1 ring-primary/20"
                       : "bg-background border-border/70"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center gap-3">
                     <div
-                      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${
-                        isDone
-                          ? "bg-emerald-500 text-white"
-                          : isCurrent
+                      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${isDone
+                        ? "bg-emerald-500 text-white"
+                        : isCurrent
                           ? "bg-primary text-primary-foreground"
                           : "bg-muted text-muted-foreground"
-                      }`}
+                        }`}
                     >
                       {isDone ? <CheckCircle2 className="w-4 h-4" /> : def.step}
                     </div>
@@ -550,6 +849,7 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
               );
             })}
           </div>
+          )}
         </div>
       </div>
 
@@ -635,6 +935,15 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
           ) : null}
         </DialogContent>
       </Dialog>
+      <CadenceEnrollDialog
+        lead={lead}
+        open={cadenceEnrollOpen}
+        onOpenChange={setCadenceEnrollOpen}
+        onEnrolled={() => {
+          loadJourney(false);
+          if (onUpdated) onUpdated();
+        }}
+      />
     </>
   );
 }

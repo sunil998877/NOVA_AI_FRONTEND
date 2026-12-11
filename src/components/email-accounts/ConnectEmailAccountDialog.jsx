@@ -255,116 +255,116 @@ export function ConnectEmailAccountDialog({
 
           {(!activePreset?.oauthConfigured || showManualSmtp) && (
             <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>Sender Name</Label>
-              <Input
-                value={form.name}
-                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                placeholder="e.g. Sales Team"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Email Address</Label>
-              <Input
-                type="email"
-                required
-                value={form.email}
-                onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                placeholder="you@company.com"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>SMTP Host</Label>
-              <Input
-                required
-                value={form.host}
-                onChange={(e) => setForm((p) => ({ ...p, host: e.target.value }))}
-                placeholder="smtp.hostinger.com"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Port</Label>
-              <Input
-                type="number"
-                required
-                value={form.port}
-                onChange={(e) => {
-                  const nextPort = Number(e.target.value);
-                  setForm((p) => ({ ...p, port: nextPort, secure: nextPort === 465 }));
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>SMTP Username</Label>
-              <Input
-                value={form.username}
-                onChange={(e) => setForm((p) => ({ ...p, username: e.target.value }))}
-                placeholder="Defaults to email"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>SMTP Password / App Password</Label>
-              <Input
-                type="password"
-                required
-                value={form.password}
-                onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
-                placeholder="16-char App Password"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Daily Limit</Label>
-              <Input
-                type="number"
-                value={form.dailyLimit}
-                onChange={(e) => setForm((p) => ({ ...p, dailyLimit: Number(e.target.value) }))}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Hourly Limit</Label>
-              <Input
-                type="number"
-                value={form.hourlyLimit}
-                onChange={(e) => setForm((p) => ({ ...p, hourlyLimit: Number(e.target.value) }))}
-              />
-            </div>
-          </div>
-
-          {activePreset?.dnsGuidance && (
-            <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs space-y-1 text-muted-foreground">
-              <div className="font-medium text-foreground flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Deliverability Guidance (SPF / DKIM / DMARC)
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>Sender Name</Label>
+                  <Input
+                    value={form.name}
+                    onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                    placeholder="e.g. Sales Team"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Email Address</Label>
+                  <Input
+                    type="email"
+                    required
+                    value={form.email}
+                    onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                    placeholder="you@company.com"
+                  />
+                </div>
               </div>
-              <div>SPF: <code>{activePreset.dnsGuidance.spf}</code></div>
-              <div>DKIM: {activePreset.dnsGuidance.dkim}</div>
-              <div>DMARC: <code>{activePreset.dnsGuidance.dmarc}</code></div>
-            </div>
-          )}
 
-          {statusMsg && <div className="text-xs text-emerald-400">{statusMsg}</div>}
-          {error && <div className="text-xs text-rose-400">{error}</div>}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label>SMTP Host</Label>
+                  <Input
+                    required
+                    value={form.host}
+                    onChange={(e) => setForm((p) => ({ ...p, host: e.target.value }))}
+                    placeholder="smtp.hostinger.com"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Port</Label>
+                  <Input
+                    type="number"
+                    required
+                    value={form.port}
+                    onChange={(e) => {
+                      const nextPort = Number(e.target.value);
+                      setForm((p) => ({ ...p, port: nextPort, secure: nextPort === 465 }));
+                    }}
+                  />
+                </div>
+              </div>
 
-          <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={handleTest} disabled={testing}>
-              {testing && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}
-              Test Connection
-            </Button>
-            <Button type="submit" disabled={saving}>
-              {saving && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}
-              Save Account
-            </Button>
-          </DialogFooter>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>SMTP Username</Label>
+                  <Input
+                    value={form.username}
+                    onChange={(e) => setForm((p) => ({ ...p, username: e.target.value }))}
+                    placeholder="Defaults to email"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>SMTP Password / App Password</Label>
+                  <Input
+                    type="password"
+                    required
+                    value={form.password}
+                    onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
+                    placeholder="16-char App Password"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>Daily Limit</Label>
+                  <Input
+                    type="number"
+                    value={form.dailyLimit}
+                    onChange={(e) => setForm((p) => ({ ...p, dailyLimit: Number(e.target.value) }))}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Hourly Limit</Label>
+                  <Input
+                    type="number"
+                    value={form.hourlyLimit}
+                    onChange={(e) => setForm((p) => ({ ...p, hourlyLimit: Number(e.target.value) }))}
+                  />
+                </div>
+              </div>
+
+              {activePreset?.dnsGuidance && (
+                <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs space-y-1 text-muted-foreground">
+                  <div className="font-medium text-foreground flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    Deliverability Guidance (SPF / DKIM / DMARC)
+                  </div>
+                  <div>SPF: <code>{activePreset.dnsGuidance.spf}</code></div>
+                  <div>DKIM: {activePreset.dnsGuidance.dkim}</div>
+                  <div>DMARC: <code>{activePreset.dnsGuidance.dmarc}</code></div>
+                </div>
+              )}
+
+              {statusMsg && <div className="text-xs text-emerald-400">{statusMsg}</div>}
+              {error && <div className="text-xs text-rose-400">{error}</div>}
+
+              <DialogFooter className="gap-2">
+                <Button type="button" variant="outline" onClick={handleTest} disabled={testing}>
+                  {testing && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}
+                  Test Connection
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}
+                  Save Account
+                </Button>
+              </DialogFooter>
             </>
           )}
           {activePreset?.oauthConfigured && !showManualSmtp && error && (

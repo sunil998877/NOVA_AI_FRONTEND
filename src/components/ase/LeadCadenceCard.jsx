@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bot,
   ChevronDown,
@@ -15,11 +15,11 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Button } from "../ui/button";
-import { Input } from "../ui/input";
-import { Textarea } from "../ui/textarea";
 import { useToast } from "../ui/toast";
 import { cadenceApi } from "../../lib/api";
+import { useSocket } from "../../context/SocketContext";
 import { ENROLLMENT_META, STEP_STATUS_META, formatDue, humanize, stepLabel } from "../../lib/cadence";
+import { shouldRefreshLeadOutreach } from "../../lib/leadOutreachSync.mjs";
 import { CadenceEnrollDialog } from "./CadenceEnrollDialog";
 
 function formatStepClock(value, timezone) {
@@ -194,116 +194,6 @@ function Stat({ label, value }) {
   );
 }
 
-function cadenceScoreColor(score) {
-  if (score >= 65) return "text-emerald-600";
-  if (score >= 60) return "text-amber-600";
-  return "text-destructive";
-}
-
-function cadenceBandLabel(band, score) {
-  const b = String(band || "").toUpperCase();
-  if (b === "EXCELLENT" || score >= 90) return "Excellent";
-  if (b === "GOOD" || score >= 65) return "Good";
-  if (b === "NEEDS_IMPROVEMENT" || score >= 60) return "Needs Improvement";
-  if (b === "POOR" || score < 60) return "Poor";
-  return band || "";
-}
-
-function CadenceQualityMeter({ score, band }) {
-  if (score == null) return null;
-  const width = Math.max(0, Math.min(100, Number(score)));
-  return (
-    <div className="flex items-center gap-2 min-w-[140px]">
-      <div className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden">
-        <div
-          className={`h-full rounded-full ${width >= 65 ? "bg-emerald-500" : width >= 60 ? "bg-amber-500" : "bg-destructive"}`}
-          style={{ width: `${width}%` }}
-        />
-      </div>
-      <span className={`text-xs font-semibold tabular-nums ${cadenceScoreColor(score)}`}>
-        {score}/100 · {cadenceBandLabel(band, score)}
-      </span>
-    </div>
-  );
-}
-
-function EmailApproval({ step, timezone, busy, onApprove, onReject }) {
-  const draft = step.draft || {};
-  const [subject, setSubject] = useState(draft.subject || "");
-  const [text, setText] = useState(draft.text || "");
-  const research = draft.research || {};
-  const breakdown = draft.quality_breakdown || {};
-  const warnings = Array.isArray(draft.validation_warnings) ? draft.validation_warnings : [];
-  const risk = draft.risk || null;
-  const isAiDraft = draft.generator === "ai" || String(draft.generator || "").includes("openai");
-  const edited = subject !== (draft.subject || "") || text !== (draft.text || "");
-
-  return (
-    <div className="rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50/60 dark:bg-amber-950/20 p-3 space-y-2.5">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <span className="text-xs font-semibold flex items-center gap-1.5">
-          <Mail className="w-3.5 h-3.5" /> {stepLabel(step)} waiting for approval
-        </span>
-        <span className="text-[11px] text-muted-foreground">Sends at {formatDue(step.due_at, timezone)} or now if overdue</span>
-      </div>
-      {draft.needsReview && Array.isArray(draft.reviewReasons) && draft.reviewReasons.length > 0 && (
-        <ul className="text-[11px] text-amber-800 dark:text-amber-300 list-disc pl-5">
-          {draft.reviewReasons.map((reason) => <li key={reason}>{reason}</li>)}
-        </ul>
-      )}
-      {risk?.reason && (
-        <p className="text-[11px] text-amber-800 dark:text-amber-300">
-          Approval status: {risk.label || "Needs review"} — {risk.reason}
-        </p>
-      )}
-      <Input value={subject} onChange={(e) => setSubject(e.target.value)} className="h-8 text-xs" aria-label="Email subject" />
-      <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={7} className="text-xs" aria-label="Email body" />
-      <div className="text-[11px] text-muted-foreground space-y-0.5">
-        <p>
-          Written by {isAiDraft ? "AI from verified research" : "a conservative template"} · research {research.qualityStatus || "none"}
-          {research.researchedAt ? ` · researched ${formatDue(research.researchedAt)}` : ""}
-        </p>
-        {Array.isArray(research.sources) && research.sources.length > 0 && (
-          <p className="truncate">
-            Sources:{" "}
-            {research.sources.map((source, index) => (
-              <a key={source.url} href={source.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-                {index ? ", " : ""}{source.title || source.url}
-              </a>
-            ))}
-          </p>
-        )}
-      </div>
-      {(draft.quality_score != null || warnings.length > 0) && (
-        <div className="space-y-1.5 pt-1 border-t border-amber-200/70 dark:border-amber-900/50">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <span className="text-[11px] font-semibold text-muted-foreground">Quality score</span>
-            <CadenceQualityMeter score={draft.quality_score} band={draft.quality_band} />
-          </div>
-          {Object.keys(breakdown).length > 0 && (
-            <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground">
-              {Object.entries(breakdown).map(([key, value]) => (
-                <span key={key}>{key.replace(/([A-Z])/g, " $1").trim()}: {value.score}/{value.max}</span>
-              ))}
-            </div>
-          )}
-          {warnings.length > 0 && (
-            <p className="text-[11px] text-amber-800 dark:text-amber-300">
-              Warnings: {warnings.slice(0, 6).join(", ")}
-            </p>
-          )}
-        </div>
-      )}
-      <div className="flex gap-2 justify-end">
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => onReject(step)}>Reject</Button>
-        <Button size="sm" disabled={busy || !subject.trim() || !text.trim()} onClick={() => onApprove(step, edited ? { subject, text } : {})}>
-          {edited ? "Save & approve" : "Approve & send"}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 function ReviewDecision({ step, busy, onDecide }) {
   return (
     <div className="rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50/60 dark:bg-amber-950/20 p-3 space-y-2">
@@ -318,12 +208,14 @@ function ReviewDecision({ step, busy, onDecide }) {
   );
 }
 
-export default function LeadCadenceCard({ lead, onUpdated }) {
+export default function LeadCadenceCard({ lead, refreshKey = 0, onUpdated }) {
   const { success, error: toastError } = useToast();
+  const { socket } = useSocket();
   const [state, setState] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [enrollOpen, setEnrollOpen] = useState(false);
+  const didMountSyncRef = useRef(false);
   const leadId = Number(lead?.id);
 
   const load = useCallback(async () => {
@@ -340,9 +232,39 @@ export default function LeadCadenceCard({ lead, onUpdated }) {
 
   useEffect(() => {
     load();
-    const timer = setInterval(load, 10000);
-    return () => clearInterval(timer);
+    const timer = setInterval(load, 8000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        load();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [load]);
+
+  useEffect(() => {
+    if (!didMountSyncRef.current) {
+      didMountSyncRef.current = true;
+      return;
+    }
+    load();
+  }, [refreshKey, lead?.status, lead?.do_not_contact, lead?.updated_at, lead?.metadata?.outreach_email?.sent_at, load]);
+
+  useEffect(() => {
+    if (!socket || !leadId) return undefined;
+    const onLeadEvent = (envelope) => {
+      if (shouldRefreshLeadOutreach(envelope, leadId)) {
+        load();
+      }
+    };
+    socket.on("ase:lead_event", onLeadEvent);
+    return () => {
+      socket.off("ase:lead_event", onLeadEvent);
+    };
+  }, [socket, leadId, load]);
 
   const run = async (label, fn) => {
     setBusy(true);
@@ -364,7 +286,6 @@ export default function LeadCadenceCard({ lead, onUpdated }) {
   const steps = state?.steps || [];
   const status = enrollment?.status;
   const meta = ENROLLMENT_META[status];
-  const pendingEmails = steps.filter((s) => s.action === "EMAIL" && s.status === "PENDING_APPROVAL");
   const pendingReview = steps.find((s) => s.action === "HUMAN_REVIEW" && s.status === "PENDING_APPROVAL");
 
   return (
@@ -418,17 +339,6 @@ export default function LeadCadenceCard({ lead, onUpdated }) {
             <Stat label="Reason" value={enrollment.status_reason} />
           </div>
         )}
-
-        {pendingEmails.map((step) => (
-          <EmailApproval
-            key={`${step.id}-${step.updated_at}`}
-            step={step}
-            timezone={timezone}
-            busy={busy}
-            onApprove={(s, edits) => run("Email approved", () => cadenceApi.approveStep(s.id, edits))}
-            onReject={(s) => run("Email rejected", () => cadenceApi.rejectStep(s.id, "Rejected from lead profile"))}
-          />
-        ))}
 
         {pendingReview && (
           <ReviewDecision step={pendingReview} busy={busy} onDecide={(s, decision) => run("Review saved", () => cadenceApi.resolveReview(s.id, decision))} />
