@@ -73,7 +73,7 @@ const navGroups = [
     label: "LEAD MANAGEMENT",
     icon: Database,
     items: [
-      { path: "/leads", label: "Lead Management", icon: Users },
+      { path: "/leads", label: "Lead Operations", icon: Users },
       { path: "/ase/leads/import", label: "Import Leads", icon: Upload },
     ],
   },
@@ -85,7 +85,7 @@ const navGroups = [
       { path: "/ase/dashboard", label: "Sales Overview", icon: LayoutDashboard },
       { path: "/ase/leads", label: "Lead Store", icon: Users },
       { path: "/follow-ups", label: "Cold Follow-Ups", icon: CalendarClock },
-      { path: "/ase/pipeline", label: "Pipeline Kanban", icon: PanelsTopLeft },
+      { path: "/ase/pipeline", label: "Sales Pipeline", icon: PanelsTopLeft },
       { path: "/ase/calls", label: "Calling & Dialer", icon: PhoneCall },
       { path: "/ase/cadence", label: "Cadence Queue", icon: History },
       { path: "/ase/approvals", label: "Action Approvals", icon: ClipboardCheck },
