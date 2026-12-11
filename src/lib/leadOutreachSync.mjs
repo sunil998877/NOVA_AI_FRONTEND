@@ -152,6 +152,51 @@ export function buildFollowUpDisplayState({ lead, journey, cadence } = {}) {
     });
   }
 
+  const policySettings = cadence?.policy?.settings || {};
+  const firstAction = String(policySettings.firstAction || "CALL").toUpperCase();
+  const enrollmentStatus = String(enrollment?.status || "").toUpperCase();
+  const hasAnyFollowUpStep = configuredFollowUps.some((cfg) => actualByKey.has(cfg.key));
+  const terminalOrAnswered = new Set(["HANDOFF", "CALLBACK", "REPLIED", "COMPLETED", "STOPPED"]);
+  const shouldShowPlannedMissedCallEmail = (
+    firstAction === "CALL"
+    && !actualByKey.has("email:missed_call")
+    && !actualByKey.has("email:first")
+    && !hasAnyFollowUpStep
+    && !terminalOrAnswered.has(enrollmentStatus)
+  );
+  if (shouldShowPlannedMissedCallEmail) {
+    const delayMinutes = Number.isFinite(Number(policySettings.emailAfterRetryDelayMinutes))
+      ? Number(policySettings.emailAfterRetryDelayMinutes)
+      : 30;
+    const latestCallStep = [...initialSteps].reverse().find((s) => s.action === "CALL");
+    const baseTime = latestCallStep?.completed_at || latestCallStep?.due_at || enrollment?.started_at || null;
+    let estDueAt = null;
+    if (baseTime) {
+      const parsed = new Date(baseTime);
+      if (!Number.isNaN(parsed.getTime())) {
+        estDueAt = new Date(parsed.getTime() + delayMinutes * 60 * 1000).toISOString();
+      }
+    }
+    items.push({
+      id: "planned-email:missed_call",
+      stepKey: "email:missed_call",
+      day: null,
+      title: "Missed-call email",
+      description: delayMinutes === 0
+        ? "Sends immediately if initial calls go unanswered"
+        : `Sends ${delayMinutes} min after unanswered call attempts`,
+      action: "EMAIL",
+      purpose: "MISSED_CALL",
+      status: "PLANNED",
+      channelState: null,
+      dueAt: estDueAt,
+      completedAt: null,
+      draft: null,
+      rawStep: null,
+      isPlanned: true,
+    });
+  }
+
   for (const cfg of configuredFollowUps) {
     const existing = actualByKey.get(cfg.key);
     if (existing) {
