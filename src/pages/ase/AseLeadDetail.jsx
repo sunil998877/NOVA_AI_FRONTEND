@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   Phone,
@@ -40,6 +40,11 @@ import { AutonomousCallButton } from "../../components/ase/AutonomousCallButton"
 import LeadCadenceCard from "../../components/ase/LeadCadenceCard";
 import LeadMeetingCard from "../../components/ase/LeadMeetingCard";
 import { companyResearchView } from "../../lib/companyResearchView";
+import {
+  normalizeLeadDetailTab,
+  shouldRefreshFollowUpPause,
+  shouldRefreshLeadOutreach,
+} from "../../lib/leadOutreachSync.mjs";
 
 const BRAIN_EVENT_TYPES = new Set([
   "NOVA_BRAIN_DECISION",
@@ -71,6 +76,7 @@ function ConsentChip({ label, consent }) {
 export default function AseLeadDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { socket } = useSocket();
   const { success, error: toastError } = useToast();
@@ -79,7 +85,8 @@ export default function AseLeadDetail() {
   const [teamReps, setTeamReps] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState(() => normalizeLeadDetailTab(searchParams.get("tab")));
+  const [refreshTick, setRefreshTick] = useState(0);
   const [loadError, setLoadError] = useState(null);
   const [refreshingResearch, setRefreshingResearch] = useState(false);
   const retriedResearchFor = useRef(null);
@@ -112,6 +119,18 @@ export default function AseLeadDetail() {
   }, [id, toastError]);
 
   useEffect(() => {
+    const tabParam = searchParams.get("tab");
+    if (tabParam) {
+      setActiveTab(normalizeLeadDetailTab(tabParam));
+    }
+  }, [searchParams]);
+
+  const handleOutreachUpdated = useCallback(async () => {
+    setRefreshTick((n) => n + 1);
+    await fetchLead(false);
+  }, [fetchLead]);
+
+  useEffect(() => {
     toastedLoadErrorFor.current = null;
     fetchLead(true);
     aseService.getTeamReps().then(setTeamReps).catch(() => { });
@@ -131,10 +150,13 @@ export default function AseLeadDetail() {
     if (!socket || !id) return undefined;
     const onLeadEvent = (envelope) => {
       const leadId = envelope?.lead_id ?? envelope?.leadId ?? envelope?.payload?.lead_id;
-      if (leadId != null && String(leadId) !== String(id)) return;
+      const matchesLead = leadId != null && String(leadId) === String(id);
+      if (leadId != null && !matchesLead) return;
       const type = String(envelope?.event_type || envelope?.eventType || "").toUpperCase();
+      const shouldSyncOutreach = shouldRefreshLeadOutreach(envelope, id);
       if (
-        BRAIN_EVENT_TYPES.has(type)
+        shouldSyncOutreach
+        || BRAIN_EVENT_TYPES.has(type)
         || type.includes("DECISION")
         || type === "ACTIONCOMPLETED"
         || type === "ACTIONDISPATCHED"
@@ -145,11 +167,24 @@ export default function AseLeadDetail() {
         || type.includes("EMAIL_DRAFT")
         || type.includes("PERSONALIZATION")
       ) {
+        if (shouldSyncOutreach) {
+          setRefreshTick((n) => n + 1);
+        }
         fetchLead(false);
       }
     };
-    const refreshSoft = () => fetchLead(false);
+    const onFollowUpPaused = (payload) => {
+      if (shouldRefreshFollowUpPause(payload, id)) {
+        setRefreshTick((n) => n + 1);
+        fetchLead(false);
+      }
+    };
+    const refreshSoft = () => {
+      setRefreshTick((n) => n + 1);
+      fetchLead(false);
+    };
     socket.on("ase:lead_event", onLeadEvent);
+    socket.on("followup:paused", onFollowUpPaused);
     socket.on("company_research_started", refreshSoft);
     socket.on("company_research_completed", refreshSoft);
     socket.on("company_research_failed", refreshSoft);
@@ -157,6 +192,7 @@ export default function AseLeadDetail() {
     socket.on("email_personalization_completed", refreshSoft);
     return () => {
       socket.off("ase:lead_event", onLeadEvent);
+      socket.off("followup:paused", onFollowUpPaused);
       socket.off("company_research_started", refreshSoft);
       socket.off("company_research_completed", refreshSoft);
       socket.off("company_research_failed", refreshSoft);
@@ -191,6 +227,7 @@ export default function AseLeadDetail() {
       setUpdating(true);
       await aseService.updateLead(id, { status: newStatus });
       success("State Updated", `Lead transitioned to ${newStatus}`);
+      setRefreshTick((n) => n + 1);
       fetchLead();
     } catch (err) {
       toastError("Error", err.message);
@@ -223,6 +260,7 @@ export default function AseLeadDetail() {
         status: nextVal ? "SUPPRESSED_DNC" : "CONTACTED",
       });
       success("Updated", nextVal ? "Lead marked DNC" : "Lead removed from DNC");
+      setRefreshTick((n) => n + 1);
       fetchLead();
     } catch (err) {
       toastError("Error", err.message);
@@ -233,11 +271,13 @@ export default function AseLeadDetail() {
 
   const handleHoldCadence = async () => {
     success("On hold", "Automated email and calls are paused until you click Unhold.");
+    setRefreshTick((n) => n + 1);
     await fetchLead();
   };
 
   const handleUnholdCadence = async () => {
     success("Hold cleared", "This lead is active again. ASE will not send a duplicate of a completed action.");
+    setRefreshTick((n) => n + 1);
     await fetchLead();
   };
 
@@ -327,7 +367,7 @@ export default function AseLeadDetail() {
           {lead.phone && (
             <>
               <ClickToCallButton lead={lead} disabled={updating} />
-              <AutonomousCallButton lead={lead} variant="header" disabled={updating} onStarted={fetchLead} />
+              <AutonomousCallButton lead={lead} variant="header" disabled={updating} onStarted={handleOutreachUpdated} />
             </>
           )}
           <div className="inline-flex rounded-xl border border-gray-200 dark:border-border bg-white dark:bg-card overflow-hidden shadow-xs divide-x divide-gray-200 dark:divide-border">
@@ -370,7 +410,7 @@ export default function AseLeadDetail() {
         onBusy={setUpdating}
         onHold={handleHoldCadence}
         onUnhold={handleUnholdCadence}
-        onPreview={() => setActiveTab("overview")}
+        onPreview={() => setActiveTab("email")}
         onExecuted={async () => {
           success(
             data?.operatingMode === "AI_RECOMMENDED" ? "Approved" : "Action Executed",
@@ -378,6 +418,7 @@ export default function AseLeadDetail() {
               ? "Approved action is running now."
               : "Next action has been executed."
           );
+          setRefreshTick((n) => n + 1);
           await fetchLead();
         }}
         onOpenCallbacks={() => navigate("/ase/callbacks")}
@@ -394,11 +435,10 @@ export default function AseLeadDetail() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors ${
-                isActive
-                  ? "border-violet-600 text-violet-600 dark:text-violet-400"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
-              }`}
+              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors ${isActive
+                ? "border-violet-600 text-violet-600 dark:text-violet-400"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
             >
               <Icon className="w-3.5 h-3.5" />
               {tab.label}
@@ -556,7 +596,7 @@ export default function AseLeadDetail() {
             </div>
           </div>
 
-          <LeadCadenceCard lead={lead} onUpdated={fetchLead} />
+          <LeadCadenceCard lead={lead} refreshKey={refreshTick} onUpdated={handleOutreachUpdated} />
 
           <LeadMeetingCard lead={lead} />
 
@@ -566,7 +606,7 @@ export default function AseLeadDetail() {
 
       {activeTab === "cadence" && (
         <div className="w-full">
-          <LeadCadenceCard lead={lead} onUpdated={fetchLead} />
+          <LeadCadenceCard lead={lead} refreshKey={refreshTick} onUpdated={handleOutreachUpdated} />
         </div>
       )}
 
@@ -584,13 +624,13 @@ export default function AseLeadDetail() {
 
       {activeTab === "sequence" && (
         <div className="w-full">
-          <LeadFollowUpSequenceCard lead={lead} onUpdated={fetchLead} />
+          <LeadFollowUpSequenceCard lead={lead} refreshKey={refreshTick} onUpdated={handleOutreachUpdated} />
         </div>
       )}
 
       {activeTab === "email" && (
         <div className="w-full">
-          <AiGeneratedEmailCard lead={lead} onLeadUpdated={fetchLead} />
+          <AiGeneratedEmailCard lead={lead} onLeadUpdated={handleOutreachUpdated} />
         </div>
       )}
 

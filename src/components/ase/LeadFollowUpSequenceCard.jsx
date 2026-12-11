@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   CalendarClock,
   CheckCircle2,
@@ -23,7 +23,9 @@ import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "../ui/dialog";
 import { useToast } from "../ui/toast";
+import { useSocket } from "../../context/SocketContext";
 import { followUpService } from "../../services/followUp.service";
+import { shouldRefreshFollowUpPause, shouldRefreshLeadOutreach } from "../../lib/leadOutreachSync.mjs";
 
 function formatFollowUpDate(value) {
   if (!value) return null;
@@ -79,8 +81,9 @@ const STEP_DEFINITIONS = [
   },
 ];
 
-export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
+export default function LeadFollowUpSequenceCard({ lead, refreshKey = 0, onUpdated }) {
   const { success, error: toastError } = useToast();
+  const { socket } = useSocket();
   const [journey, setJourney] = useState({ enrollments: [], tasks: [] });
   const [loading, setLoading] = useState(true);
   const [previewTask, setPreviewTask] = useState(null);
@@ -88,23 +91,75 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
   const [actionLoading, setActionLoading] = useState(false);
   const [stopModalOpen, setStopModalOpen] = useState(false);
   const [stopReason, setStopReason] = useState("");
+  const didMountSyncRef = useRef(false);
+  const leadId = lead?.id;
 
-  useEffect(() => {
-    if (lead?.id) {
-      loadJourney();
-    }
-  }, [lead?.id]);
-
-  const loadJourney = async () => {
+  const loadJourney = useCallback(async (isInitial = false) => {
+    if (!leadId) return;
     try {
-      setLoading(true);
-      const data = await followUpService.getLeadJourney(lead.id);
+      if (isInitial) {
+        setLoading(true);
+      }
+      const data = await followUpService.getLeadJourney(leadId);
       setJourney(data || { enrollments: [], tasks: [] });
     } catch (_) {
     } finally {
-      setLoading(false);
+      if (isInitial) {
+        setLoading(false);
+      }
     }
-  };
+  }, [leadId]);
+
+  useEffect(() => {
+    if (leadId) {
+      loadJourney(true);
+    }
+  }, [leadId, loadJourney]);
+
+  useEffect(() => {
+    if (!leadId) return undefined;
+    const timer = setInterval(() => {
+      loadJourney(false);
+    }, 8000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        loadJourney(false);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [leadId, loadJourney]);
+
+  useEffect(() => {
+    if (!didMountSyncRef.current) {
+      didMountSyncRef.current = true;
+      return;
+    }
+    loadJourney(false);
+  }, [refreshKey, lead?.status, lead?.do_not_contact, lead?.metadata?.outreach_email?.sent_at, loadJourney]);
+
+  useEffect(() => {
+    if (!socket || !leadId) return undefined;
+    const onLeadEvent = (envelope) => {
+      if (shouldRefreshLeadOutreach(envelope, leadId)) {
+        loadJourney(false);
+      }
+    };
+    const onFollowUpPaused = (payload) => {
+      if (shouldRefreshFollowUpPause(payload, leadId)) {
+        loadJourney(false);
+      }
+    };
+    socket.on("ase:lead_event", onLeadEvent);
+    socket.on("followup:paused", onFollowUpPaused);
+    return () => {
+      socket.off("ase:lead_event", onLeadEvent);
+      socket.off("followup:paused", onFollowUpPaused);
+    };
+  }, [socket, leadId, loadJourney]);
 
   const activeEnrollment = journey.enrollments?.find((e) => e.status === "ACTIVE" || e.status === "active") || journey.enrollments?.[0] || null;
   const tasks = journey.tasks || [];
@@ -125,7 +180,7 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
         research: lead.metadata?.company_research,
       });
       success("Lead Enrolled", "5-step date-wise follow-up sequence activated.");
-      await loadJourney();
+      await loadJourney(false);
       if (onUpdated) onUpdated();
     } catch (err) {
       toastError("Enrollment Error", err.message || "Failed to enroll lead");
@@ -144,7 +199,7 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
         reason: "Manually paused via lead card",
       });
       success("Sequence Paused", "Future scheduled touches safely deferred.");
-      await loadJourney();
+      await loadJourney(false);
       if (onUpdated) onUpdated();
     } catch (err) {
       toastError("Pause Error", err.message);
@@ -162,7 +217,7 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
         id: activeEnrollment.id,
       });
       success("Sequence Resumed", "Automated sequence is now active.");
-      await loadJourney();
+      await loadJourney(false);
       if (onUpdated) onUpdated();
     } catch (err) {
       toastError("Resume Error", err.message);
@@ -182,7 +237,7 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
       });
       setStopModalOpen(false);
       success("Sequence Stopped", "Follow-up sequence stopped. Audit records preserved.");
-      await loadJourney();
+      await loadJourney(false);
       if (onUpdated) onUpdated();
     } catch (err) {
       toastError("Stop Error", err.message);
@@ -210,7 +265,7 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
       setActionLoading(true);
       await followUpService.retryTask(taskId);
       success("Task Queued", "Follow-up touch queued for immediate dispatch.");
-      await loadJourney();
+      await loadJourney(false);
     } catch (err) {
       toastError("Retry Error", err.message);
     } finally {
@@ -466,23 +521,21 @@ export default function LeadFollowUpSequenceCard({ lead, onUpdated }) {
               return (
                 <div
                   key={def.step}
-                  className={`flex items-center justify-between p-3 rounded-lg border transition-all ${
-                    isDone
-                      ? "bg-emerald-500/5 border-emerald-500/20"
-                      : isCurrent
+                  className={`flex items-center justify-between p-3 rounded-lg border transition-all ${isDone
+                    ? "bg-emerald-500/5 border-emerald-500/20"
+                    : isCurrent
                       ? "bg-primary/5 border-primary/40 ring-1 ring-primary/20"
                       : "bg-background border-border/70"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center gap-3">
                     <div
-                      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${
-                        isDone
-                          ? "bg-emerald-500 text-white"
-                          : isCurrent
+                      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${isDone
+                        ? "bg-emerald-500 text-white"
+                        : isCurrent
                           ? "bg-primary text-primary-foreground"
                           : "bg-muted text-muted-foreground"
-                      }`}
+                        }`}
                     >
                       {isDone ? <CheckCircle2 className="w-4 h-4" /> : def.step}
                     </div>
