@@ -6,7 +6,6 @@ import {
   RefreshCw,
   FileText,
   FileSpreadsheet,
-  Webhook,
   Clock,
   CheckCircle2,
   AlertTriangle,
@@ -41,7 +40,6 @@ import { companyResearchView } from "../lib/companyResearchView";
 import SegmentedPagination from "../components/ui/pagination";
 import CsvExcelImportDialog from "../components/leads/CsvExcelImportDialog";
 import InternationalPhoneInput from "../components/leads/InternationalPhoneInput";
-import ApiWebhookCaptureDialog from "../components/leads/ApiWebhookCaptureDialog";
 
 const HEALTH_COLORS = {
   GREEN: "bg-emerald-500",
@@ -76,7 +74,6 @@ export default function Leads() {
 
   const [addOpen, setAddOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [apiWebhookOpen, setApiWebhookOpen] = useState(false);
   const [selectedLead, setSelectedLead] = useState(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [completeCallbackTarget, setCompleteCallbackTarget] = useState(null);
@@ -227,13 +224,6 @@ export default function Leads() {
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            onClick={() => setApiWebhookOpen(true)}
-            className="border-purple-200 dark:border-purple-800 hover:bg-purple-50/50"
-          >
-            <Webhook className="mr-2 h-4 w-4 text-purple-600" /> API / Webhook Capture
-          </Button>
-          <Button
-            variant="outline"
             onClick={() => setImportOpen(true)}
             className="border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50/50"
           >
@@ -334,14 +324,7 @@ export default function Leads() {
         >
           Active Pipeline
         </Button>
-        <Button
-          variant={activeTab === "api" ? "default" : "ghost"}
-          size="sm"
-          onClick={() => setActiveTab("api")}
-        >
-          <Webhook className="w-3.5 h-3.5 mr-1.5 text-purple-600" />
-          API Stream ({stats.bySource?.API || 0})
-        </Button>
+
         <Button
           variant={activeTab === "csv" ? "default" : "ghost"}
           size="sm"
@@ -650,12 +633,6 @@ export default function Leads() {
         onOpenChange={setImportOpen}
         onSuccess={() => { fetchLeads(); fetchStats(); }}
       />
-
-      <ApiWebhookCaptureDialog
-        open={apiWebhookOpen}
-        onOpenChange={setApiWebhookOpen}
-        onSuccess={() => { fetchLeads(); fetchStats(); }}
-      />
     </div>
   );
 }
@@ -867,43 +844,43 @@ function LeadDetailModal({ open, onOpenChange, data, onRefresh }) {
           const view = companyResearchView(lead.metadata.company_research);
           if (!view) return null;
           return (
-          <div className="rounded-xl border border-violet-200/80 bg-violet-50/40 dark:border-violet-900 dark:bg-violet-950/20 p-5 text-xs">
-            <div className="flex items-center justify-between mb-3 border-b border-violet-200/60 dark:border-violet-800 pb-2">
-              <span className="font-bold text-violet-700 dark:text-violet-300 flex items-center gap-2 text-sm">
-                <Sparkles className="w-4 h-4 text-violet-600" />
-                AI Company Intelligence ({lead.metadata.company_research.company})
-              </span>
-              <span className="text-[10px] px-2 py-0.5 rounded border border-violet-300 font-mono text-muted-foreground uppercase">
-                {view.source || "ai_analyzed"}
-              </span>
-            </div>
-            {view.ungrounded && (
-              <p className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-amber-800">
-                No verified public website yet. Personalized claims are withheld until a source is found.
-              </p>
-            )}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block mb-1">Executive Overview</span>
-                <p className="text-foreground/90 text-xs leading-relaxed">{view.summary || "No verified company summary is available."}</p>
+            <div className="rounded-xl border border-violet-200/80 bg-violet-50/40 dark:border-violet-900 dark:bg-violet-950/20 p-5 text-xs">
+              <div className="flex items-center justify-between mb-3 border-b border-violet-200/60 dark:border-violet-800 pb-2">
+                <span className="font-bold text-violet-700 dark:text-violet-300 flex items-center gap-2 text-sm">
+                  <Sparkles className="w-4 h-4 text-violet-600" />
+                  AI Company Intelligence ({lead.metadata.company_research.company})
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded border border-violet-300 font-mono text-muted-foreground uppercase">
+                  {view.source || "ai_analyzed"}
+                </span>
               </div>
-              {view.coreServices && (
+              {view.ungrounded && (
+                <p className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-amber-800">
+                  No verified public website yet. Personalized claims are withheld until a source is found.
+                </p>
+              )}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block mb-1">Core Services & Solutions</span>
-                  <p className="text-foreground/90 text-xs leading-relaxed">{view.coreServices}</p>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block mb-1">Executive Overview</span>
+                  <p className="text-foreground/90 text-xs leading-relaxed">{view.summary || "No verified company summary is available."}</p>
+                </div>
+                {view.coreServices && (
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block mb-1">Core Services & Solutions</span>
+                    <p className="text-foreground/90 text-xs leading-relaxed">{view.coreServices}</p>
+                  </div>
+                )}
+              </div>
+              {view.inference && (
+                <p className="mt-3 text-xs text-muted-foreground">Unverified inference (not used in outreach): {view.inference}</p>
+              )}
+              {view.growthOpportunity && (
+                <div className="mt-3 rounded-lg p-3 bg-background/80 border border-violet-200/80 dark:border-violet-800">
+                  <span className="text-[11px] font-bold text-violet-700 dark:text-violet-300 block mb-0.5">Autonomous Outreach Angle</span>
+                  <p className="text-xs text-foreground leading-relaxed">{view.growthOpportunity}</p>
                 </div>
               )}
             </div>
-            {view.inference && (
-              <p className="mt-3 text-xs text-muted-foreground">Unverified inference (not used in outreach): {view.inference}</p>
-            )}
-            {view.growthOpportunity && (
-              <div className="mt-3 rounded-lg p-3 bg-background/80 border border-violet-200/80 dark:border-violet-800">
-                <span className="text-[11px] font-bold text-violet-700 dark:text-violet-300 block mb-0.5">Autonomous Outreach Angle</span>
-                <p className="text-xs text-foreground leading-relaxed">{view.growthOpportunity}</p>
-              </div>
-            )}
-          </div>
           );
         })()}
 
@@ -920,51 +897,51 @@ function LeadDetailModal({ open, onOpenChange, data, onRefresh }) {
             {timeline.length === 0 ? (
               <p className="text-xs text-muted-foreground py-4 text-center">No events recorded yet.</p>
             ) : (
-                timeline.map((ev) => {
-                  const p = ev.payload || {};
-                  let title = ev.event_type;
-                  let description = null;
+              timeline.map((ev) => {
+                const p = ev.payload || {};
+                let title = ev.event_type;
+                let description = null;
 
-                  if (ev.event_type === "ActionScheduled") {
-                    title = `Outreach Scheduled (${p.action || ev.channel || "EMAIL"})`;
-                    description = p.scheduled_for ? `Queued for ${new Date(p.scheduled_for).toLocaleTimeString()}` : "Queued by the Autonomous Engine";
-                  } else if (ev.event_type === "ActionDispatched") {
-                    title = `Outreach Dispatched (${p.action || ev.channel || "EMAIL"})`;
-                    description = `Sent via ${ev.channel || "EMAIL"} channel`;
-                  } else if (ev.event_type === "ActionCompleted" || ev.event_type === "EMAIL_SENT") {
-                    title = `Outreach Delivered Successfully`;
-                    description = p.subject ? `Subject: "${p.subject}"` : `Delivered to recipient inbox`;
-                  } else if (ev.event_type === "ActionFailed" || ev.event_type === "EMAIL_FAILED") {
-                    title = `Outreach Attempt Failed`;
-                    description = p.error || p.reason || "Action was blocked or rejected by mail server";
-                  } else if (ev.event_type === "LeadStateChanged") {
-                    title = `Lead Status Updated`;
-                    description = p.from_state && p.to_state ? `Moved from ${p.from_state} to ${p.to_state}` : "Lifecycle state updated";
-                  } else if (ev.event_type === "COMPANY_RESEARCHED") {
-                    title = `AI Company Research Completed`;
-                    description = p.summary || `Researched ${p.company || "lead"}`;
-                  } else if (ev.event_type === "ORCHESTRATOR_DECISION") {
-                    title = `Autonomous Engine Decision`;
-                    description = p.nextAction ? `Next action: ${p.nextAction}` : "Evaluated lead progression";
-                  }
+                if (ev.event_type === "ActionScheduled") {
+                  title = `Outreach Scheduled (${p.action || ev.channel || "EMAIL"})`;
+                  description = p.scheduled_for ? `Queued for ${new Date(p.scheduled_for).toLocaleTimeString()}` : "Queued by the Autonomous Engine";
+                } else if (ev.event_type === "ActionDispatched") {
+                  title = `Outreach Dispatched (${p.action || ev.channel || "EMAIL"})`;
+                  description = `Sent via ${ev.channel || "EMAIL"} channel`;
+                } else if (ev.event_type === "ActionCompleted" || ev.event_type === "EMAIL_SENT") {
+                  title = `Outreach Delivered Successfully`;
+                  description = p.subject ? `Subject: "${p.subject}"` : `Delivered to recipient inbox`;
+                } else if (ev.event_type === "ActionFailed" || ev.event_type === "EMAIL_FAILED") {
+                  title = `Outreach Attempt Failed`;
+                  description = p.error || p.reason || "Action was blocked or rejected by mail server";
+                } else if (ev.event_type === "LeadStateChanged") {
+                  title = `Lead Status Updated`;
+                  description = p.from_state && p.to_state ? `Moved from ${p.from_state} to ${p.to_state}` : "Lifecycle state updated";
+                } else if (ev.event_type === "COMPANY_RESEARCHED") {
+                  title = `AI Company Research Completed`;
+                  description = p.summary || `Researched ${p.company || "lead"}`;
+                } else if (ev.event_type === "ORCHESTRATOR_DECISION") {
+                  title = `Autonomous Engine Decision`;
+                  description = p.nextAction ? `Next action: ${p.nextAction}` : "Evaluated lead progression";
+                }
 
-                  return (
-                    <div key={ev.id} className="flex items-start gap-4 text-xs border-l-2 border-primary/50 pl-4 py-2 hover:bg-muted/20 rounded-r-lg transition-colors">
-                      <div className="min-w-[140px] text-xs font-mono text-muted-foreground pt-0.5">
-                        {new Date(ev.created_at).toLocaleString()}
-                      </div>
-                      <div className="flex-1 space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-foreground text-sm">{title}</span>
-                          <span className="text-[10px] px-1.5 py-0.5 font-bold rounded bg-muted text-muted-foreground uppercase font-mono">via {ev.channel}</span>
-                        </div>
-                        {description && (
-                          <p className="text-xs text-muted-foreground leading-relaxed">{description}</p>
-                        )}
-                      </div>
+                return (
+                  <div key={ev.id} className="flex items-start gap-4 text-xs border-l-2 border-primary/50 pl-4 py-2 hover:bg-muted/20 rounded-r-lg transition-colors">
+                    <div className="min-w-[140px] text-xs font-mono text-muted-foreground pt-0.5">
+                      {new Date(ev.created_at).toLocaleString()}
                     </div>
-                  );
-                })
+                    <div className="flex-1 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-semibold text-foreground text-sm">{title}</span>
+                        <span className="text-[10px] px-1.5 py-0.5 font-bold rounded bg-muted text-muted-foreground uppercase font-mono">via {ev.channel}</span>
+                      </div>
+                      {description && (
+                        <p className="text-xs text-muted-foreground leading-relaxed">{description}</p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
             )}
           </div>
         </div>

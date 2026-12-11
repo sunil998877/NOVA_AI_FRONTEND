@@ -10,7 +10,6 @@ import {
   ChevronRight,
   CheckSquare,
   Square,
-  Webhook,
   RefreshCw,
 } from "lucide-react";
 import { listNextBestAction } from "../../lib/presentNextBestAction";
@@ -24,7 +23,6 @@ import { aseService } from "../../services/ase.service";
 import { AutonomousCallButton } from "../../components/ase/AutonomousCallButton";
 import { ENROLLMENT_META, formatDue, humanize } from "../../lib/cadence";
 import SegmentedPagination from "../../components/ui/pagination";
-import ApiWebhookCaptureDialog from "../../components/leads/ApiWebhookCaptureDialog";
 
 const HEALTH_COLORS = {
   GREEN: "bg-emerald-500",
@@ -174,7 +172,6 @@ export default function AseLeads() {
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "");
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [showFilterDrawer, setShowFilterDrawer] = useState(false);
-  const [apiWebhookOpen, setApiWebhookOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [totalCount, setTotalCount] = useState(0);
@@ -283,10 +280,6 @@ export default function AseLeads() {
             aria-label="Refresh leads"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          </Button>
-          <Button variant="outline" onClick={() => setApiWebhookOpen(true)} aria-label="API / Webhook">
-            <Webhook className="mr-0 h-4 w-4 text-purple-600 sm:mr-2" />
-            <span className="hidden sm:inline">API / Webhook</span>
           </Button>
           <Button asChild variant="outline">
             <Link to="/ase/leads/import" aria-label="Import Leads">
@@ -481,12 +474,6 @@ export default function AseLeads() {
           Page {currentPage} of {totalPages} &nbsp;·&nbsp; {totalCount || leads.length} lead{(totalCount || leads.length) !== 1 ? "s" : ""}
         </p>
       </div>
-
-      <ApiWebhookCaptureDialog
-        open={apiWebhookOpen}
-        onOpenChange={setApiWebhookOpen}
-        onSuccess={fetchLeads}
-      />
     </div>
   );
 }
