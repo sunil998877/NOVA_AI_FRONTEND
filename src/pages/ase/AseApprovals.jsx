@@ -95,7 +95,7 @@ function ApprovalCard({ item, onChanged }) {
   const lead = item.lead || {};
   const draft = item.draft || null;
   const risk = item.risk || {};
-  const actionable = item.status === "PENDING" || item.status === "HELD";
+  const actionable = item.status === "PENDING";
   const reasons = draft?.validation_warnings || item.payload?.reasons || [];
 
   const run = async (action, fn, okTitle) => {
@@ -246,6 +246,9 @@ export default function AseApprovals() {
   const [mode, setMode] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [deskMode, setDeskMode] = useState(true);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const { success, error: toastError } = useToast();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -262,6 +265,7 @@ export default function AseApprovals() {
           ? payload
           : [];
       setItems(list);
+      setSelectedIndex((prev) => (list.length ? Math.min(prev, list.length - 1) : 0));
       setCounts(payload?.counts && typeof payload.counts === "object" ? payload.counts : {});
       setMode(modeRes?.mode || modeRes?.data?.mode || null);
     } catch (err) {
@@ -275,16 +279,65 @@ export default function AseApprovals() {
     load();
   }, [load]);
 
+  const selectedItem = items[selectedIndex] || null;
+
+  useEffect(() => {
+    if (!deskMode || !items.length) return undefined;
+    const onKeyDown = async (e) => {
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "j" || e.key === "ArrowDown") {
+        e.preventDefault();
+        setSelectedIndex((i) => Math.min(items.length - 1, i + 1));
+      } else if (key === "k" || e.key === "ArrowUp") {
+        e.preventDefault();
+        setSelectedIndex((i) => Math.max(0, i - 1));
+      } else if (selectedItem && (selectedItem.status === "PENDING" || selectedItem.status === "HELD")) {
+        if (key === "a") {
+          e.preventDefault();
+          try {
+            await aseOperatingApi.approveApproval(selectedItem.id);
+            success("Approved", "Action approved and dispatched");
+            load();
+          } catch (err) {
+            toastError("Approve failed", err.message);
+          }
+        } else if (key === "r") {
+          e.preventDefault();
+          try {
+            await aseOperatingApi.rejectApproval(selectedItem.id, { reason: "Rejected via keyboard shortcut" });
+            success("Rejected", "Draft rejected");
+            load();
+          } catch (err) {
+            toastError("Reject failed", err.message);
+          }
+        } else if (key === "h" && selectedItem.status === "PENDING") {
+          e.preventDefault();
+          try {
+            await aseOperatingApi.holdApproval(selectedItem.id);
+            success("Held", "Action placed on hold");
+            load();
+          } catch (err) {
+            toastError("Hold failed", err.message);
+          }
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [deskMode, items, selectedItem, load, success, toastError]);
+
   return (
     <div className="flex flex-col gap-6 w-full min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
-            <ClipboardCheck className="w-7 h-7 text-primary" /> Action Approvals
+            <ClipboardCheck className="w-7 h-7 text-primary" /> Action Approvals & Outbox Desk
           </h1>
           <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-            Risk-based email approval: low-risk auto-sends, medium-risk needs a human, high-risk or
-            compliance failures are blocked. Operating mode sets the ceiling — it never bypasses compliance.
+            Risk-based outreach review: flagged emails or sensitive items are marked <strong>HELD</strong> and excluded from Approve All.
           </p>
           {mode ? (
             <p className="text-xs text-muted-foreground mt-2">
@@ -295,26 +348,38 @@ export default function AseApprovals() {
             </p>
           ) : null}
         </div>
-        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-          <RotateCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setDeskMode((v) => !v)}>
+            {deskMode ? "Grid View" : "Decisions Desk"}
+          </Button>
+          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+            <RotateCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <Button
-            key={t.id}
-            size="sm"
-            variant={t.id === tab.id ? "default" : "outline"}
-            onClick={() => setTab(t)}
-          >
-            {t.label}
-            <span className="ml-2 rounded-full bg-background/30 px-1.5 text-xs">
-              {Number(counts[t.status] || 0)}
-            </span>
-          </Button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
+          {TABS.map((t) => (
+            <Button
+              key={t.id}
+              size="sm"
+              variant={t.id === tab.id ? "default" : "outline"}
+              onClick={() => setTab(t)}
+            >
+              {t.label}
+              <span className="ml-2 rounded-full bg-background/30 px-1.5 text-xs">
+                {Number(counts[t.status] || 0)}
+              </span>
+            </Button>
+          ))}
+        </div>
+        {deskMode && items.length > 0 && (
+          <div className="text-xs text-muted-foreground">
+            Keys: <kbd className="px-1.5 py-0.5 border rounded">A</kbd> Approve · <kbd className="px-1.5 py-0.5 border rounded">R</kbd> Reject · <kbd className="px-1.5 py-0.5 border rounded">H</kbd> Hold · <kbd className="px-1.5 py-0.5 border rounded">J</kbd>/<kbd className="px-1.5 py-0.5 border rounded">K</kbd> Move
+          </div>
+        )}
       </div>
 
       {error ? (
@@ -327,6 +392,42 @@ export default function AseApprovals() {
         <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
           <ClipboardCheck className="w-8 h-8 mx-auto mb-2 opacity-60" />
           No {tab.label.toLowerCase()} approvals right now.
+        </div>
+      ) : deskMode ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-4 rounded-xl border bg-card divide-y max-h-[650px] overflow-y-auto">
+            {items.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSelectedIndex(idx)}
+                className={`w-full text-left p-3 transition-colors ${
+                  idx === selectedIndex ? "bg-primary/10 border-l-4 border-l-primary" : "hover:bg-muted/50"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-sm truncate">
+                    {item.lead?.name || item.lead?.email || `Lead #${item.lead_id}`}
+                  </span>
+                  <Badge variant="outline" className={`text-[10px] ${STATUS_STYLE[item.status] || ""}`}>
+                    {label(item.status)}
+                  </Badge>
+                </div>
+                <div className="text-xs text-muted-foreground truncate mt-0.5">
+                  {item.draft?.subject || item.lead?.company || item.action_type}
+                </div>
+              </button>
+            ))}
+          </div>
+          <div className="lg:col-span-8">
+            {selectedItem && (
+              <ApprovalCard
+                key={`${selectedItem.id}-${selectedItem.status}-${selectedItem.updated_at || selectedItem.reviewed_at || ""}`}
+                item={selectedItem}
+                onChanged={load}
+              />
+            )}
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">

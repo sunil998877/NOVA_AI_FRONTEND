@@ -180,6 +180,16 @@ export default function AsePlaybook() {
             <Field label="Product or service name"><Input value={form.productName} onChange={(e) => setField("productName", e.target.value)} /></Field>
             <Field label="Product description"><Textarea value={form.productDescription} onChange={(e) => setField("productDescription", e.target.value)} /></Field>
             <Field label="Sender name"><Input value={form.senderName} onChange={(e) => setField("senderName", e.target.value)} /></Field>
+            <Field label="Email generation style">
+              <select
+                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+                value={form.emailTone}
+                onChange={(e) => setField("emailTone", e.target.value)}
+              >
+                <option value="professional">Nova Professional (120-320 words)</option>
+                <option value="concise">Nova Concise (80-120 words)</option>
+              </select>
+            </Field>
           </CardContent>
         </Card>
 

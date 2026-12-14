@@ -38,7 +38,6 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      // Dual-stack bind so both http://localhost:5173 (::1) and http://127.0.0.1:5173 work on Windows.
       host: "::",
       port: 5173,
       strictPort: true,

@@ -9,6 +9,7 @@ import { applyTheme, getTheme } from "./lib/theme";
 import LoadingScreen from "./components/LoadingScreen";
 import TopProgressBar from "./components/TopProgressBar";
 import { collabApi } from "./lib/api";
+import { RequireOnboardingComplete, RequireOnboardingIncomplete } from "./routes/ProtectedRoutes";
 
 const Landing = lazy(() => import("./pages/Landing"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -49,6 +50,31 @@ const AseSettings = lazy(() => import("./pages/ase/AseSettings"));
 const AsePlaybook = lazy(() => import("./pages/ase/AsePlaybook"));
 const AseCalls = lazy(() => import("./pages/ase/AseCalls"));
 const FollowUpDashboard = lazy(() => import("./pages/followups/FollowUpDashboard"));
+const OnboardingPage = lazy(() => import("./pages/onboarding/OnboardingPage"));
+const ProspectingOverview = lazy(() => import("./pages/prospecting/ProspectingOverview"));
+const ProspectingWizard = lazy(() => import("./pages/prospecting/ProspectingWizard"));
+const ProspectingCampaigns = lazy(() => import("./pages/prospecting/ProspectingCampaigns"));
+const DiscoveredCompanies = lazy(() =>
+  import("./pages/prospecting/ProspectingDataPages").then((m) => ({ default: m.DiscoveredCompanies }))
+);
+const CompanyProfiles = lazy(() =>
+  import("./pages/prospecting/ProspectingDataPages").then((m) => ({ default: m.CompanyProfiles }))
+);
+const BuyingSignals = lazy(() =>
+  import("./pages/prospecting/ProspectingDataPages").then((m) => ({ default: m.BuyingSignals }))
+);
+const DecisionMakers = lazy(() =>
+  import("./pages/prospecting/ProspectingDataPages").then((m) => ({ default: m.DecisionMakers }))
+);
+const QualifiedLeads = lazy(() =>
+  import("./pages/prospecting/ProspectingDataPages").then((m) => ({ default: m.QualifiedLeads }))
+);
+const ImportHistory = lazy(() =>
+  import("./pages/prospecting/ProspectingDataPages").then((m) => ({ default: m.ImportHistory }))
+);
+const ProspectingSettings = lazy(() =>
+  import("./pages/prospecting/ProspectingDataPages").then((m) => ({ default: m.ProspectingSettings }))
+);
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -73,19 +99,15 @@ function AppShell() {
 }
 
 function RequireAuth() {
-  const { authed } = useAuth();
-  if (!authed) {
-    return <Navigate to="/login" replace />;
-  }
-  return <AppShell />;
+  return (
+    <RequireOnboardingComplete>
+      <AppShell />
+    </RequireOnboardingComplete>
+  );
 }
 
 function RequireAuthBare() {
-  const { authed } = useAuth();
-  if (!authed) {
-    return <Navigate to="/login" replace />;
-  }
-  return <Outlet />;
+  return <RequireOnboardingComplete />;
 }
 
 function RequireAseAdmin() {
@@ -137,6 +159,9 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/update-password" element={<UpdatePassword />} />
         <Route path="/collab/:token" element={<CreatorCollabPortal />} />
+        <Route element={<RequireOnboardingIncomplete />}>
+          <Route path="/onboarding" element={<OnboardingPage />} />
+        </Route>
         <Route element={<RequireAuthBare />}>
           <Route path="/chat" element={<Chat />} />
           <Route path="/chat/:id" element={<Chat />} />
@@ -178,6 +203,18 @@ function App() {
           </Route>
           <Route path="/follow-ups" element={<FollowUpDashboard />} />
           <Route path="/ase/follow-ups" element={<FollowUpDashboard />} />
+          <Route path="/prospecting/overview" element={<ProspectingOverview />} />
+          <Route path="/prospecting/setup" element={<ProspectingWizard />} />
+          <Route path="/prospecting/campaigns" element={<ProspectingCampaigns />} />
+          <Route path="/prospecting/companies" element={<DiscoveredCompanies />} />
+          <Route path="/prospecting/profiles" element={<CompanyProfiles />} />
+          <Route path="/prospecting/signals" element={<BuyingSignals />} />
+          <Route path="/prospecting/contacts" element={<DecisionMakers />} />
+          <Route path="/prospecting/qualified" element={<QualifiedLeads />} />
+          <Route path="/prospecting/imports" element={<ImportHistory />} />
+          <Route element={<RequireAseAdmin />}>
+            <Route path="/prospecting/settings" element={<ProspectingSettings />} />
+          </Route>
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

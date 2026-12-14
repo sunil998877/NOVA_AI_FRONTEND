@@ -28,6 +28,11 @@ import {
   CalendarClock,
   BookOpen,
   ClipboardCheck,
+  Radar,
+  Building2,
+  Sparkles,
+  UserCheck,
+  CheckCircle2,
 } from "lucide-react";
 import {
   Sidebar,
@@ -75,6 +80,23 @@ const navGroups = [
     items: [
       { path: "/leads", label: "Lead Operations", icon: Users },
       { path: "/ase/leads/import", label: "Import Leads", icon: Upload },
+    ],
+  },
+  {
+    id: "ai_prospecting",
+    label: "AI PROSPECTING",
+    icon: Radar,
+    items: [
+      { path: "/prospecting/overview", label: "Prospecting Overview", icon: LayoutDashboard },
+      { path: "/prospecting/setup", label: "Setup Wizard", icon: Sparkles },
+      { path: "/prospecting/campaigns", label: "Prospecting Campaigns", icon: Radar },
+      { path: "/prospecting/companies", label: "Discovered Companies", icon: Building2 },
+      { path: "/prospecting/profiles", label: "Company Profiles", icon: PanelsTopLeft },
+      { path: "/prospecting/signals", label: "Buying Signals", icon: Flame },
+      { path: "/prospecting/contacts", label: "Decision Makers", icon: UserCheck },
+      { path: "/prospecting/qualified", label: "Qualified Leads", icon: CheckCircle2 },
+      { path: "/prospecting/imports", label: "Import History", icon: Upload },
+      { path: "/prospecting/settings", label: "Prospecting Settings", icon: Settings, adminOnly: true },
     ],
   },
   {
@@ -175,6 +197,7 @@ function AppSidebar(props) {
     return {
       overview: true,
       lead_management: true,
+      ai_prospecting: true,
       sales_engine: true,
       marketing: true,
       email: true,

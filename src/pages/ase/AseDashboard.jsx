@@ -154,7 +154,9 @@ export default function AseDashboard({ compact = false }) {
         </div>
       </div>
 
-      )}{" "}<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      )}{" "}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Ingested Leads</CardTitle>
