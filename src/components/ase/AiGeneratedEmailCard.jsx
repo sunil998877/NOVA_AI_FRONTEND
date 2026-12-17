@@ -71,9 +71,12 @@ function computeInitialDraft(lead) {
   const senderName = "NOVA AI";
 
   if (email.subject && email.text) {
+    const isSellbirdExact = email.generator === "sellbird_claude" || /\n---\n[\s\S]*$/m.test(String(email.text));
     return {
       subject: email.subject,
-      text: sanitizeOutreachBody(email.text, senderName),
+      text: isSellbirdExact
+        ? String(email.text).replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim()
+        : sanitizeOutreachBody(email.text, senderName),
       isEdited: Boolean(email.is_edited),
       ready: true,
     };
@@ -240,7 +243,9 @@ export default function AiGeneratedEmailCard({ lead, onLeadUpdated }) {
           <div className="flex items-center gap-2 flex-wrap">
             <Mail className="w-4 h-4 text-primary" />
             <CardTitle className="text-base font-semibold">
-              {isEditing ? "Edit Professional Email" : "Professional email"}
+              {isEditing
+                ? (email.generator === "sellbird_claude" ? "Edit Sellbird AI Email" : "Edit Professional Email")
+                : (email.generator === "sellbird_claude" ? "Sellbird AI email" : "Professional email")}
             </CardTitle>
             <Badge variant={badge.variant} className="text-[10px]">{badge.label}</Badge>
             {isEdited && !email.generation_status && !busy && (

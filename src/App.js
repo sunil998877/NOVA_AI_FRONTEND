@@ -33,6 +33,7 @@ const UpdatePassword = lazy(() => import("./pages/UpdatePassword"));
 const CreatorCollabPortal = lazy(() => import("./pages/CreatorCollabPortal"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Leads = lazy(() => import("./pages/Leads"));
+const FindLeads = lazy(() => import("./pages/FindLeads"));
 const AseDashboard = lazy(() => import("./pages/ase/AseDashboard"));
 const AseLeads = lazy(() => import("./pages/ase/AseLeads"));
 const AseLeadDetail = lazy(() => import("./pages/ase/AseLeadDetail"));
@@ -51,30 +52,6 @@ const AsePlaybook = lazy(() => import("./pages/ase/AsePlaybook"));
 const AseCalls = lazy(() => import("./pages/ase/AseCalls"));
 const FollowUpDashboard = lazy(() => import("./pages/followups/FollowUpDashboard"));
 const OnboardingPage = lazy(() => import("./pages/onboarding/OnboardingPage"));
-const ProspectingOverview = lazy(() => import("./pages/prospecting/ProspectingOverview"));
-const ProspectingWizard = lazy(() => import("./pages/prospecting/ProspectingWizard"));
-const ProspectingCampaigns = lazy(() => import("./pages/prospecting/ProspectingCampaigns"));
-const DiscoveredCompanies = lazy(() =>
-  import("./pages/prospecting/ProspectingDataPages").then((m) => ({ default: m.DiscoveredCompanies }))
-);
-const CompanyProfiles = lazy(() =>
-  import("./pages/prospecting/ProspectingDataPages").then((m) => ({ default: m.CompanyProfiles }))
-);
-const BuyingSignals = lazy(() =>
-  import("./pages/prospecting/ProspectingDataPages").then((m) => ({ default: m.BuyingSignals }))
-);
-const DecisionMakers = lazy(() =>
-  import("./pages/prospecting/ProspectingDataPages").then((m) => ({ default: m.DecisionMakers }))
-);
-const QualifiedLeads = lazy(() =>
-  import("./pages/prospecting/ProspectingDataPages").then((m) => ({ default: m.QualifiedLeads }))
-);
-const ImportHistory = lazy(() =>
-  import("./pages/prospecting/ProspectingDataPages").then((m) => ({ default: m.ImportHistory }))
-);
-const ProspectingSettings = lazy(() =>
-  import("./pages/prospecting/ProspectingDataPages").then((m) => ({ default: m.ProspectingSettings }))
-);
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -181,6 +158,7 @@ function App() {
           <Route path="/my-influencers" element={<MyInfluencers />} />
           <Route path="/collaboration-history" element={<CollaborationHistory />} />
           <Route path="/leads" element={<Leads />} />
+          <Route path="/find-leads" element={<FindLeads />} />
           <Route path="/ase/dashboard" element={<AseDashboard />} />
           <Route path="/ase/leads" element={<AseLeads />} />
           <Route path="/ase/leads/import" element={<AseLeadImport />} />
@@ -203,18 +181,6 @@ function App() {
           </Route>
           <Route path="/follow-ups" element={<FollowUpDashboard />} />
           <Route path="/ase/follow-ups" element={<FollowUpDashboard />} />
-          <Route path="/prospecting/overview" element={<ProspectingOverview />} />
-          <Route path="/prospecting/setup" element={<ProspectingWizard />} />
-          <Route path="/prospecting/campaigns" element={<ProspectingCampaigns />} />
-          <Route path="/prospecting/companies" element={<DiscoveredCompanies />} />
-          <Route path="/prospecting/profiles" element={<CompanyProfiles />} />
-          <Route path="/prospecting/signals" element={<BuyingSignals />} />
-          <Route path="/prospecting/contacts" element={<DecisionMakers />} />
-          <Route path="/prospecting/qualified" element={<QualifiedLeads />} />
-          <Route path="/prospecting/imports" element={<ImportHistory />} />
-          <Route element={<RequireAseAdmin />}>
-            <Route path="/prospecting/settings" element={<ProspectingSettings />} />
-          </Route>
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

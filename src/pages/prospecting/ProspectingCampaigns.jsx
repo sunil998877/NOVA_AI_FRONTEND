@@ -35,19 +35,40 @@ export default function ProspectingCampaigns() {
     load();
   }, []);
 
-  const handleCreate = async (e) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (!campaigns.some((c) => c.status === "RUNNING")) return undefined;
+    const timer = setInterval(() => {
+      prospectingService.listCampaigns().then(setCampaigns).catch(() => {});
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [campaigns]);
+
+  const createCampaign = async (andStart) => {
+    if (!String(form.name || "").trim()) {
+      toastError("Campaign name required", "Enter a name for this prospecting campaign.");
+      return;
+    }
     try {
       setCreating(true);
-      await prospectingService.createCampaign(form);
+      const created = await prospectingService.createCampaign(form);
+      if (andStart && created?.id) {
+        await prospectingService.startCampaign(created.id);
+        success("Campaign started", "Discovery pipeline is running.");
+      } else {
+        success("Campaign created", "Click Start when ready to run discovery.");
+      }
       setForm({ ...form, name: "" });
-      success("Campaign created", "Start the campaign when ready.");
       load();
     } catch (err) {
-      toastError("Create failed", err.message);
+      toastError(andStart ? "Start failed" : "Create failed", err.message);
     } finally {
       setCreating(false);
     }
+  };
+
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    await createCampaign(true);
   };
 
   const handleAction = async (id, action) => {
@@ -125,9 +146,12 @@ export default function ProspectingCampaigns() {
               />
               Auto-import qualified leads
             </label>
-            <div className="md:col-span-2 flex justify-end">
+            <div className="md:col-span-2 flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" disabled={creating} onClick={() => createCampaign(false)}>
+                <Plus className="mr-2 h-4 w-4" /> Save Draft
+              </Button>
               <Button type="submit" disabled={creating}>
-                <Plus className="mr-2 h-4 w-4" /> Create Campaign
+                <Play className="mr-2 h-4 w-4" /> Create & Start
               </Button>
             </div>
           </form>

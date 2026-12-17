@@ -28,7 +28,6 @@ import {
   Bar,
 } from "recharts";
 import { Button } from "../components/ui/button";
-import { Badge } from "../components/ui/badge";
 import { useChartColors } from "../lib/theme";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { CampaignFormDialog } from "../components/CampaignFormDialog";
@@ -268,9 +267,9 @@ function Dashboard() {
               </button>
             ))}
           </div>
-          <Button variant="outline" onClick={() => navigate("/prospecting/campaigns")} className="w-full rounded-full sm:w-auto">
+          <Button variant="outline" onClick={() => navigate("/find-leads")} className="w-full rounded-full sm:w-auto">
             <Radar className="mr-1.5 size-4 text-primary" />
-            New Campaign
+            Find Leads
           </Button>
           <Button onClick={() => setShowModal(true)} className="w-full rounded-full sm:w-auto">
             <Plus />
@@ -282,7 +281,7 @@ function Dashboard() {
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="cursor-pointer transition hover:border-primary/40" onClick={() => navigate("/prospecting/companies")}>
+        <Card className="cursor-pointer transition hover:border-primary/40" onClick={() => navigate("/find-leads")}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-xs font-medium text-muted-foreground">Total Discovered Companies</CardTitle>
             <Building2 className="size-4 text-primary" />
@@ -297,7 +296,7 @@ function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card className="cursor-pointer transition hover:border-primary/40" onClick={() => navigate("/prospecting/qualified")}>
+        <Card className="cursor-pointer transition hover:border-primary/40" onClick={() => navigate("/find-leads")}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-xs font-medium text-muted-foreground">Qualified Leads</CardTitle>
             <CheckCircle2 className="size-4 text-primary" />
@@ -336,55 +335,6 @@ function Dashboard() {
           </CardContent>
         </Card>
       </div>
-
-      {(prospectingOverview?.recentCampaigns || []).length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Recent Prospecting Activity</CardTitle>
-              <CardDescription>Campaign status and discovery runs</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {prospectingOverview.recentCampaigns.slice(0, 4).map((c) => (
-                <div key={c.id} className="flex items-center justify-between rounded-lg border px-3 py-2 text-xs">
-                  <div>
-                    <div className="font-semibold text-foreground">{c.name}</div>
-                    <div className="text-muted-foreground">
-                      Discovered {c.stats?.companies_discovered ?? 0} · Qualified {c.stats?.qualified_count ?? 0}
-                    </div>
-                  </div>
-                  <Badge variant={c.status === "COMPLETED" ? "default" : "secondary"}>{c.status}</Badge>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Lead Qualification Summary</CardTitle>
-              <CardDescription>Prospecting funnel into NOVA Lead Operations</CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-lg border p-3">
-                <div className="text-muted-foreground">Decision-Makers</div>
-                <div className="mt-1 text-lg font-bold">{prospectingOverview?.metrics?.decisionMakersFound ?? 0}</div>
-              </div>
-              <div className="rounded-lg border p-3">
-                <div className="text-muted-foreground">Verified Emails</div>
-                <div className="mt-1 text-lg font-bold">{prospectingOverview?.metrics?.emailsVerified ?? 0}</div>
-              </div>
-              <div className="rounded-lg border p-3">
-                <div className="text-muted-foreground">Qualified</div>
-                <div className="mt-1 text-lg font-bold">{prospectingOverview?.metrics?.qualifiedProspects ?? 0}</div>
-              </div>
-              <div className="rounded-lg border p-3">
-                <div className="text-muted-foreground">Imported to ASE</div>
-                <div className="mt-1 text-lg font-bold">{prospectingOverview?.metrics?.leadsImported ?? 0}</div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
 
       {activeView !== "ase" && (
         <>

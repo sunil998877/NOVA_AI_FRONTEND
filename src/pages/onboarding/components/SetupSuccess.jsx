@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import OnboardingCard from "./OnboardingCard";
 
-export default function SetupSuccess({ onGoDashboard }) {
+export default function SetupSuccess({ onGoDashboard, onGoLeads }) {
   return (
     <OnboardingCard>
       <div className="flex flex-col items-center py-6 text-center animate-in fade-in-50 zoom-in-95 duration-300">
@@ -13,18 +13,25 @@ export default function SetupSuccess({ onGoDashboard }) {
         </div>
         <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
           <Sparkles className="size-3.5" />
-          Setup Complete
+          Discovery Started Automatically
         </div>
         <h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Your NOVA AI Prospecting Engine is Ready!
+          Your NOVA AI Prospecting Engine is Active!
         </h2>
         <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-          Your company profile, ideal customers, buying signals and outreach preferences have been configured successfully.
+          NOVA is discovering matching companies in the background, enriching contacts, and automatically importing qualified leads into Lead Management & ASE.
         </p>
-        <Button size="lg" className="mt-7 rounded-full px-8 shadow-md shadow-primary/20" onClick={onGoDashboard}>
-          Go to Dashboard
-          <ArrowRight className="ml-2 size-4" />
-        </Button>
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          {onGoLeads && (
+            <Button size="lg" variant="outline" className="rounded-full px-6" onClick={onGoLeads}>
+              View Lead Operations
+            </Button>
+          )}
+          <Button size="lg" className="rounded-full px-8 shadow-md shadow-primary/20" onClick={onGoDashboard}>
+            Go to Dashboard
+            <ArrowRight className="ml-2 size-4" />
+          </Button>
+        </div>
       </div>
     </OnboardingCard>
   );

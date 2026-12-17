@@ -2,6 +2,7 @@ import { api } from "../lib/api";
 
 export const prospectingService = {
   getOverview: () => api("/api/prospecting/overview").then((r) => r.data),
+  runAutoDiscovery: (body = {}) => api("/api/prospecting/auto-run", { method: "POST", body }).then((r) => r.data),
   getOnboarding: () => api("/api/prospecting/onboarding").then((r) => r.data),
   saveOnboarding: (body) => api("/api/prospecting/onboarding", { method: "PUT", body }).then((r) => r.data),
   analyzeWebsite: (websiteUrl, companyName = "") =>

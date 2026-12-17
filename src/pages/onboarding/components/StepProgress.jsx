@@ -11,7 +11,7 @@ export const ONBOARDING_STEPS = [
 
 export default function StepProgress({ currentStep, maxReachableStep = 4, onStepSelect }) {
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full px-2 sm:px-6">
       <div className="flex items-center justify-between gap-2">
         {ONBOARDING_STEPS.map((item, idx) => {
           const isCompleted = currentStep > item.id;

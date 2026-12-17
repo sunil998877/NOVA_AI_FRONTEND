@@ -55,16 +55,7 @@ const pageMeta = {
   "/my-influencers": { title: "My Influencers", section: "Network" },
   "/collaboration-history": { title: "Collaboration History", section: "Network" },
   "/chat": { title: "Chat", section: "Network" },
-  "/prospecting/overview": { title: "Prospecting Overview", section: "AI Prospecting" },
-  "/prospecting/setup": { title: "Setup Wizard", section: "AI Prospecting" },
-  "/prospecting/campaigns": { title: "Prospecting Campaigns", section: "AI Prospecting" },
-  "/prospecting/companies": { title: "Discovered Companies", section: "AI Prospecting" },
-  "/prospecting/profiles": { title: "Company Profiles", section: "AI Prospecting" },
-  "/prospecting/signals": { title: "Buying Signals", section: "AI Prospecting" },
-  "/prospecting/contacts": { title: "Decision Makers", section: "AI Prospecting" },
-  "/prospecting/qualified": { title: "Qualified Leads", section: "AI Prospecting" },
-  "/prospecting/imports": { title: "Import History", section: "AI Prospecting" },
-  "/prospecting/settings": { title: "Prospecting Settings", section: "AI Prospecting" },
+  "/find-leads": { title: "Find Leads", section: "Lead Management" },
 };
 
 function SiteHeader() {

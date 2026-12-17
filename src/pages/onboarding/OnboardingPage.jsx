@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "../../components/ui/toast";
 import { useOnboarding } from "../../hooks/useOnboarding";
@@ -22,6 +22,7 @@ export default function OnboardingPage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [completedView, setCompletedView] = useState(false);
   const [apiError, setApiError] = useState("");
+  const sourcesInitializedRef = useRef(false);
 
   const [companyInfo, setCompanyInfo] = useState({
     company_name: "",
@@ -94,6 +95,23 @@ export default function OnboardingPage() {
       setOutreachConfig((prev) => ({ ...prev, ...profile.outreach_config }));
     }
   }, [profile]);
+
+  useEffect(() => {
+    if (sourcesInitializedRef.current) return;
+    if (!Array.isArray(discoveryProviders) || discoveryProviders.length === 0) return;
+    const configuredKeys = discoveryProviders
+      .filter((p) => p.provider_key === "osm" || p.enabled || p.configured_secret_keys?.length > 0)
+      .map((p) => p.provider_key);
+    sourcesInitializedRef.current = true;
+    if (configuredKeys.length <= 1) return;
+    setSignalsConfig((prev) => {
+      const curr = Array.isArray(prev.discovery_sources) ? prev.discovery_sources : [];
+      if (curr.length === 0 || (curr.length === 1 && curr[0] === "osm")) {
+        return { ...prev, discovery_sources: configuredKeys };
+      }
+      return prev;
+    });
+  }, [discoveryProviders]);
 
   const handleAnalyzeWebsite = async (url) => {
     const target = String(url || "").trim();
@@ -179,9 +197,14 @@ export default function OnboardingPage() {
     navigate("/dashboard", { replace: true });
   };
 
+  const handleGoLeads = async () => {
+    applyUpdate({ onboardingCompleted: true, onboardingStep: 4 });
+    navigate("/leads", { replace: true });
+  };
+
   return (
-    <div className="min-h-svh bg-gradient-to-b from-primary/5 via-background to-accent/30 text-foreground">
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
+    <div className="min-h-svh w-full bg-gradient-to-b from-primary/5 via-background to-accent/30 text-foreground">
+      <main className="flex min-h-svh w-full flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:px-12">
         {!completedView && (
           <div className="space-y-5 text-center">
             <div className="space-y-1">
@@ -201,13 +224,13 @@ export default function OnboardingPage() {
         )}
 
         {apiError && (
-          <div className="mx-auto w-full max-w-3xl rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          <div className="w-full rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
             {apiError}
           </div>
         )}
 
         {completedView ? (
-          <SetupSuccess onGoDashboard={handleGoDashboard} />
+          <SetupSuccess onGoDashboard={handleGoDashboard} onGoLeads={handleGoLeads} />
         ) : (
           <OnboardingCard>
             {step === 1 && (

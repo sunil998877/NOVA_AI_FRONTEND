@@ -73,6 +73,50 @@ function ConsentChip({ label, consent }) {
   );
 }
 
+function EmailVerificationChip({ status }) {
+  const norm = String(status || "").toLowerCase().trim();
+  if (!norm || norm === "unknown") return null;
+  if (norm === "verified" || norm === "deliverable") {
+    return (
+      <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
+        Verified
+      </span>
+    );
+  }
+  if (norm === "catch_all") {
+    return (
+      <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
+        Catch-All
+      </span>
+    );
+  }
+  if (norm === "invalid") {
+    return (
+      <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400">
+        Invalid
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+      Risky
+    </span>
+  );
+}
+
+function PhoneVerificationChip({ phone, validation, status }) {
+  if (!phone) return null;
+  const v = String(validation || "").toUpperCase();
+  const s = String(status || "").toLowerCase();
+  const isVerified = v === "VALID" || s.startsWith("verified") || s === "company_main" || String(phone).trim().startsWith("+");
+  if (!isVerified) return null;
+  return (
+    <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
+      Verified
+    </span>
+  );
+}
+
 export default function AseLeadDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -310,7 +354,17 @@ export default function AseLeadDetail() {
   }
 
   const initials = getInitials(lead.name);
-  const locationText = lead.location || (lead.city ? `${lead.city}${lead.state ? `, ${lead.state}` : ""}` : "");
+  const metaCity = lead.metadata?.company_city ? String(lead.metadata.company_city).replace(/\b\w/g, (c) => c.toUpperCase()) : "";
+  const metaCountry = (lead.metadata?.company_country || lead.segment_attributes?.country)
+    ? String(lead.metadata?.company_country || lead.segment_attributes?.country).replace(/\b\w/g, (c) => c.toUpperCase())
+    : "";
+  const locationText =
+    lead.location
+    || (lead.city ? `${lead.city}${lead.state ? `, ${lead.state}` : ""}` : "")
+    || [metaCity, metaCountry].filter(Boolean).join(", ")
+    || "—";
+  const companyLink = lead.company_domain || lead.metadata?.company_website || lead.metadata?.company_domain || "";
+  const jobTitleText = lead.job_title || lead.metadata?.contact_job_title || lead.segment_attributes?.jobTitle || `P-${lead.priority || 50}`;
 
   const tabs = [
     { id: "overview", label: "Overview", icon: LayoutGrid },
@@ -465,7 +519,10 @@ export default function AseLeadDetail() {
                   <span className="text-xs font-bold text-foreground truncate block">{lead.email}</span>
                 </div>
               </div>
-              <ConsentChip label="Email" consent={lead.email_consent} />
+              <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0">
+                <EmailVerificationChip status={lead.metadata?.email_verification_status} />
+                <ConsentChip label="Consent" consent={lead.email_consent} />
+              </div>
             </div>
 
             <div className="rounded-2xl border border-border/80 bg-card p-3.5 flex items-center justify-between shadow-2xs">
@@ -478,9 +535,9 @@ export default function AseLeadDetail() {
                   <span className="text-xs font-bold text-foreground truncate block">{lead.company || "—"}</span>
                 </div>
               </div>
-              {lead.company_domain ? (
+              {companyLink ? (
                 <a
-                  href={lead.company_domain.startsWith("http") ? lead.company_domain : `https://${lead.company_domain}`}
+                  href={companyLink.startsWith("http") ? companyLink : `https://${companyLink}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-muted/50 transition-colors shrink-0"
@@ -507,7 +564,10 @@ export default function AseLeadDetail() {
                   <span className="text-xs font-bold text-foreground font-mono block">{lead.phone || "—"}</span>
                 </div>
               </div>
-              <ConsentChip label="Voice" consent={lead.voice_consent} />
+              <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0">
+                <PhoneVerificationChip phone={lead.phone} validation={lead.phone_validation} status={lead.metadata?.phone_status} />
+                <ConsentChip label="Voice" consent={lead.voice_consent} />
+              </div>
             </div>
 
             <div className="rounded-2xl border border-border/80 bg-card p-3.5 flex items-center justify-between shadow-2xs">
@@ -529,7 +589,7 @@ export default function AseLeadDetail() {
                 </div>
                 <div className="min-w-0">
                   <span className="text-[11px] font-medium text-muted-foreground block">Job Title</span>
-                  <span className="text-xs font-bold text-foreground truncate block">{lead.job_title || `P-${lead.priority || 50}`}</span>
+                  <span className="text-xs font-bold text-foreground truncate block">{jobTitleText}</span>
                 </div>
               </div>
             </div>

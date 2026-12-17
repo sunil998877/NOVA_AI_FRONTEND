@@ -185,11 +185,12 @@ export default function ProspectingWizard() {
   };
 
   if (loading) {
-    return <div className="p-6 text-sm text-muted-foreground">Loading prospecting setup...</div>;
+    return <div className="flex min-h-svh w-full items-center justify-center bg-background p-6 text-sm text-muted-foreground">Loading prospecting setup...</div>;
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="min-h-svh w-full bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8 lg:px-12">
+      <div className="flex w-full flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">AI Prospecting Setup Wizard</h1>
@@ -701,6 +702,7 @@ export default function ProspectingWizard() {
           </CardContent>
         </Card>
       )}
+      </div>
     </div>
   );
 }
