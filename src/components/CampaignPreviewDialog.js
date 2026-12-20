@@ -117,8 +117,8 @@ function buildNovaEmailHtml(campaign, recipient) {
   const resolvedBody = resolvePlaceholders(
     campaign?.body ||
       (campaign?.isOutreach
-        ? `Hello {{recipientName}},\n\nWe would love to discuss an exciting collaboration opportunity with you.\n\nBest regards,\n{{senderName}}`
-        : `Hello {{recipientName}},\n\nThis is your preview for ${campaign?.name || campaign?.title || "Campaign"}.\n\nBest regards,\n{{senderName}}`),
+        ? `Hello {{recipientName}},\n\nWe would love to discuss an exciting collaboration opportunity with you.\n\n{{senderName}}`
+        : `Hello {{recipientName}},\n\nThis is your preview for ${campaign?.name || campaign?.title || "Campaign"}.\n\n{{senderName}}`),
     recipient,
     campaign
   );
@@ -298,7 +298,7 @@ export function CampaignPreviewDialog({
     }
     const resolvedBody = resolvePlaceholders(
       campaign?.body ||
-        `Hello ${effectiveRecipient.full_name},\n\nThis is your preview for ${campaign?.name || campaign?.title || "Campaign"}.\n\nBest regards,\n${effectiveSenderName}`,
+        `Hello ${effectiveRecipient.full_name},\n\nThis is your preview for ${campaign?.name || campaign?.title || "Campaign"}.\n\n${effectiveSenderName}`,
       effectiveRecipient,
       campaign
     );

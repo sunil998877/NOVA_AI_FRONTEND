@@ -212,7 +212,7 @@ export default function OnboardingPage() {
                 NOVA AI Onboarding
               </p>
               <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                Launch Your Autonomous Prospecting Engine
+                Build Your Autonomous Sales Engine
               </h1>
             </div>
             <StepProgress

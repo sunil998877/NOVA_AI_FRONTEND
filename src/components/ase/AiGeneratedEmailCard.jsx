@@ -28,10 +28,16 @@ function sanitizeOutreachBody(text, senderName = "NOVA AI") {
     return `${g} ${formatFirstName(name)}`;
   });
 
-  if (/Best regards/i.test(out)) {
-    out = out.replace(/\s*Best regards[\s\S]*$/i, `\n\nBest regards,\n${senderName}`);
-  } else {
-    out = `${out.trim()}\n\nBest regards,\n${senderName}`;
+  out = out
+    .replace(/\s*Best regards[\s\S]*$/i, "")
+    .replace(/\n+[ \t]*(?:thank you|thanks|regards|best|kind regards|warm regards|many thanks|sincerely|cheers)[ \t]*[,!.]?[ \t]*(?:\n[^\n]{0,60}){0,3}\s*$/i, "")
+    .trim();
+
+  const cleanSender = String(senderName || "").trim();
+  if (cleanSender) {
+    const escaped = cleanSender.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    out = out.replace(new RegExp(`\\n+[ \\t]*${escaped}(?: Team)?[ \\t]*$`, "i"), "").trim();
+    out = `${out}\n\n${cleanSender}`;
   }
 
   return out.replace(/\n{3,}/g, "\n\n").trim();

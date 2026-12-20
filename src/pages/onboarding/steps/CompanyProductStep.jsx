@@ -36,7 +36,7 @@ export default function CompanyProductStep({
     <form onSubmit={validateAndContinue} className="space-y-6">
       <div className="space-y-1 text-center">
         <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-          Let&apos;s set up your prospecting engine
+          Describe Your Company & Product
         </h2>
         <p className="text-sm text-muted-foreground">Tell us about your company and what you sell.</p>
       </div>
