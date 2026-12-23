@@ -267,6 +267,7 @@ export const leadApi = {
   saveDraftEmail: (id, body) => api(`/api/leads/${id}/draft-email`, { method: "PATCH", body }),
   approveDraftEmail: (id) => api(`/api/leads/${id}/draft-email/approve`, { method: "POST", body: {} }),
   stats: () => api("/api/leads/stats"),
+  getEmailPerformance: (days = 7) => api(`/api/leads/email-performance?days=${Number(days) || 7}`),
   getReps: () => api("/api/leads/team-reps"),
   create: (body) => api("/api/leads", { method: "POST", body }),
   listPhoneCountries: () => api("/api/leads/phone/countries"),
