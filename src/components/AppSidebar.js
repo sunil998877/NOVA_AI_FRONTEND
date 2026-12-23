@@ -26,6 +26,7 @@ import {
   ChevronUp,
   ChevronDown,
   CalendarClock,
+  CalendarCheck,
   BookOpen,
   ClipboardCheck,
   Radar,
@@ -55,7 +56,8 @@ import { Avatar, AvatarFallback } from "./ui/avatar";
 import { getInitials } from "../lib/auth";
 import { useAuth } from "../lib/AuthContext";
 import { canOpenAdmin } from "../lib/roles";
-import { collabApi } from "../lib/api";
+import { aseOperatingApi, collabApi, replyDraftApi } from "../lib/api";
+import { useToast } from "./ui/toast";
 import { useSocket } from "../context/SocketContext";
 import { cn } from "../lib/utils";
 
@@ -102,6 +104,14 @@ const navGroups = [
     ],
   },
   {
+    id: "meetings",
+    label: "MEETINGS",
+    icon: CalendarCheck,
+    items: [
+      { path: "/meetings", label: "Meetings", icon: CalendarCheck },
+    ],
+  },
+  {
     id: "marketing",
     label: "MARKETING",
     icon: Mail,
@@ -139,7 +149,10 @@ function AppSidebar(props) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout, authed } = useAuth();
+  const { info: toastInfo, success: toastSuccess } = useToast();
   const chatPollQuietUntil = useRef(0);
+  const approvalPollQuietUntil = useRef(0);
+  const prevCountsRef = useRef({ approvals: null, replies: null });
   const isAdmin = canOpenAdmin(user?.role);
   const { socket } = useSocket();
   const { state } = useSidebar();
@@ -154,6 +167,10 @@ function AppSidebar(props) {
     totalMessages: 0,
     influencersCount: 0,
     count: 0,
+  });
+  const [pendingCounts, setPendingCounts] = useState({
+    approvals: 0,
+    replies: 0,
   });
 
   const isItemActive = useCallback(
@@ -177,6 +194,7 @@ function AppSidebar(props) {
     return {
       overview: true,
       lead_management: true,
+      meetings: true,
       ai_prospecting: true,
       sales_engine: true,
       marketing: true,
@@ -236,17 +254,80 @@ function AppSidebar(props) {
     };
   }, [fetchChatCount, authed, location.pathname]);
 
+  const fetchPendingCounts = useCallback(async () => {
+    if (!authed) return;
+    if (Date.now() < approvalPollQuietUntil.current) return;
+    try {
+      const [approvalsRes, repliesRes] = await Promise.all([
+        aseOperatingApi.listApprovals({ status: "PENDING", limit: 100 }).catch(() => null),
+        replyDraftApi.list({ status: "PENDING_APPROVAL,NEEDS_HUMAN_REVIEW", limit: 100 }).catch(() => null),
+      ]);
+      approvalPollQuietUntil.current = 0;
+      const approvalList = Array.isArray(approvalsRes?.data)
+        ? approvalsRes.data
+        : Array.isArray(approvalsRes?.approvals)
+          ? approvalsRes.approvals
+          : [];
+      const replyCountsMap = repliesRes?.counts || repliesRes?.data?.counts || null;
+      const replyTotal = replyCountsMap
+        ? Number(replyCountsMap.PENDING_APPROVAL || 0) + Number(replyCountsMap.NEEDS_HUMAN_REVIEW || 0)
+        : (Array.isArray(repliesRes?.data) ? repliesRes.data.length : (Array.isArray(repliesRes?.drafts) ? repliesRes.drafts.length : 0));
+
+      const next = {
+        approvals: approvalList.length,
+        replies: replyTotal,
+      };
+      if (prevCountsRef.current.approvals !== null && next.approvals > prevCountsRef.current.approvals) {
+        toastInfo("New Action Approval", `${next.approvals} item${next.approvals !== 1 ? "s" : ""} waiting in Action Approvals.`);
+      }
+      prevCountsRef.current = next;
+      setPendingCounts(next);
+    } catch (err) {
+      const down = !err?.status || err.status === 502 || err.status === 503;
+      if (down) approvalPollQuietUntil.current = Date.now() + 30000;
+    }
+  }, [authed, toastInfo]);
+
+  useEffect(() => {
+    if (!authed) return undefined;
+    fetchPendingCounts();
+    const interval = setInterval(fetchPendingCounts, 20000);
+    return () => clearInterval(interval);
+  }, [fetchPendingCounts, authed, location.pathname]);
+
   useEffect(() => {
     if (!socket) return;
     const onNewMsg = () => fetchChatCount();
     const onUpdated = () => fetchChatCount();
+    const onReplyDraftCreated = (payload) => {
+      fetchPendingCounts();
+      const status = String(payload?.status || "").toUpperCase();
+      if (status === "PENDING_APPROVAL" || status === "NEEDS_HUMAN_REVIEW") {
+        toastInfo(
+          "New Reply Approval",
+          `Draft${payload?.intent ? ` (${String(payload.intent).replace(/_/g, " ")})` : ""} is waiting in Reply Approvals.`
+        );
+      }
+    };
+    const onReplyDraftUpdated = () => fetchPendingCounts();
+    const onLeadReplyReceived = (payload) => {
+      fetchPendingCounts();
+      const from = payload?.name || payload?.email || "A lead";
+      toastSuccess("New Email Reply Received", `${from} replied${payload?.subject ? `: ${payload.subject}` : ""}. Check Reply Approvals.`);
+    };
     socket.on("newMessage", onNewMsg);
     socket.on("conversation:updated", onUpdated);
+    socket.on("reply_draft:created", onReplyDraftCreated);
+    socket.on("reply_draft:updated", onReplyDraftUpdated);
+    socket.on("lead:reply_received", onLeadReplyReceived);
     return () => {
       socket.off("newMessage", onNewMsg);
       socket.off("conversation:updated", onUpdated);
+      socket.off("reply_draft:created", onReplyDraftCreated);
+      socket.off("reply_draft:updated", onReplyDraftUpdated);
+      socket.off("lead:reply_received", onLeadReplyReceived);
     };
-  }, [socket, fetchChatCount]);
+  }, [socket, fetchChatCount, fetchPendingCounts, toastInfo, toastSuccess]);
 
   return (
     <Sidebar collapsible="icon" {...props}>
@@ -321,11 +402,13 @@ function AppSidebar(props) {
                     const isActive = isItemActive(item.path);
 
                     return (
-                      <NavLink
+                      <button
                         key={item.path}
-                        to={item.path}
+                        type="button"
+                        onClick={() => navigate(item.path)}
+                        aria-current={isActive ? "page" : undefined}
                         className={cn(
-                          "flex items-center justify-between mx-2 px-3 py-2 text-[13.5px] transition-all rounded-xl",
+                          "flex w-[calc(100%-1rem)] text-left items-center justify-between mx-2 px-3 py-2 text-[13.5px] transition-all rounded-xl cursor-pointer",
                           isActive
                             ? "bg-[#faeee9] dark:bg-orange-950/40 text-[#9a3412] dark:text-[#ff9270] font-semibold shadow-none"
                             : "text-sidebar-foreground/80 hover:text-foreground hover:bg-muted/40 font-normal"
@@ -344,6 +427,16 @@ function AppSidebar(props) {
                           )}
                           <span className="truncate">{item.label}</span>
                         </div>
+                        {item.path === "/ase/approvals" && pendingCounts.approvals > 0 && (
+                          <span className="ml-auto text-[11px] px-1.5 py-0.2 rounded-full font-bold bg-amber-500 text-white">
+                            {pendingCounts.approvals}
+                          </span>
+                        )}
+                        {item.path === "/ase/replies" && pendingCounts.replies > 0 && (
+                          <span className="ml-auto text-[11px] px-1.5 py-0.2 rounded-full font-bold bg-rose-500 text-white">
+                            {pendingCounts.replies}
+                          </span>
+                        )}
                         {item.path === "/chat" && (chatStats.unreadCount > 0 || chatStats.totalMessages > 0) && (
                           <span
                             className={cn(
@@ -356,7 +449,7 @@ function AppSidebar(props) {
                             {chatStats.unreadCount > 0 ? chatStats.unreadCount : chatStats.totalMessages}
                           </span>
                         )}
-                      </NavLink>
+                      </button>
                     );
                   })}
                 </div>

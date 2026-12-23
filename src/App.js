@@ -42,6 +42,7 @@ const AseCallbacks = lazy(() => import("./pages/ase/AseCallbacks"));
 const AseCadenceQueue = lazy(() => import("./pages/ase/AseCadenceQueue"));
 const AseReplyQueue = lazy(() => import("./pages/ase/AseReplyQueue"));
 const AseApprovals = lazy(() => import("./pages/ase/AseApprovals"));
+const MeetingsPage = lazy(() => import("./pages/meetings/MeetingsPage"));
 const AseTeamConsole = lazy(() => import("./pages/ase/AseTeamConsole"));
 const AsePipeline = lazy(() => import("./pages/ase/AsePipeline"));
 const AseSegments = lazy(() => import("./pages/ase/AseSegments"));
@@ -167,6 +168,7 @@ function App() {
           <Route path="/ase/cadence" element={<AseCadenceQueue />} />
           <Route path="/ase/replies" element={<AseReplyQueue />} />
           <Route path="/ase/approvals" element={<AseApprovals />} />
+          <Route path="/meetings" element={<MeetingsPage />} />
           <Route path="/ase/calls" element={<AseCalls />} />
           <Route path="/calls" element={<AseCalls />} />
           <Route path="/ase/team-console" element={<AseTeamConsole />} />
