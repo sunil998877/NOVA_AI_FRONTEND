@@ -55,6 +55,7 @@ const pageMeta = {
   "/my-influencers": { title: "My Influencers", section: "Network" },
   "/collaboration-history": { title: "Collaboration History", section: "Network" },
   "/chat": { title: "Chat", section: "Network" },
+  "/find-leads": { title: "Find Leads", section: "Lead Management" },
 };
 
 function SiteHeader() {

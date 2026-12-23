@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Plus,
   TrendingUp,
@@ -10,6 +11,10 @@ import {
   EyeOff,
   ChevronLeft,
   ChevronRight,
+  Building2,
+  CheckCircle2,
+  CalendarCheck,
+  Radar,
 } from "lucide-react";
 import {
   AreaChart,
@@ -26,7 +31,8 @@ import { Button } from "../components/ui/button";
 import { useChartColors } from "../lib/theme";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { CampaignFormDialog } from "../components/CampaignFormDialog";
-import { campaignApi } from "../lib/api";
+import { campaignApi, leadApi } from "../lib/api";
+import { prospectingService } from "../services/prospecting.service";
 import { useAuth } from "../lib/AuthContext";
 import AseDashboard from "./ase/AseDashboard";
 import { useWorkspaceData } from "../hooks/useWorkspaceData";
@@ -141,10 +147,10 @@ function Calendar() {
               key={index}
               disabled={!day}
               className={`aspect-square rounded-md text-sm font-medium transition-colors ${day === today
-                  ? "bg-primary text-primary-foreground"
-                  : day
-                    ? "text-foreground hover:bg-secondary"
-                    : "invisible"
+                ? "bg-primary text-primary-foreground"
+                : day
+                  ? "text-foreground hover:bg-secondary"
+                  : "invisible"
                 }`}
             >
               {day || ""}
@@ -173,6 +179,7 @@ function CustomTooltip({ active, payload, label }) {
 }
 
 function Dashboard() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const toast = useToast();
   const { campaigns, mails, stats, loading, error, reload } = useWorkspaceData();
@@ -181,24 +188,83 @@ function Dashboard() {
   const [activeView, setActiveView] = useState("all");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const [prospectingOverview, setProspectingOverview] = useState(null);
+  const [meetingsBooked, setMeetingsBooked] = useState(0);
+  const [aseEmailPerf, setAseEmailPerf] = useState({
+    total: 0,
+    delivered: 0,
+    opened: 0,
+    unopened: 0,
+    openRate: 0,
+    totalLeads: 0,
+    performanceData: [],
+    monthlyData: [],
+  });
+  const [aseLoading, setAseLoading] = useState(true);
   const chart = useChartColors();
 
-  const sent = Number(stats.total || 0);
-  const delivered = Number(stats.delivered || 0);
-  const opened = Number(stats.opened || 0);
-  const unopened = stats.unopened !== undefined ? Number(stats.unopened) : Math.max(delivered - opened, 0);
-  const openRate = stats.openRate !== undefined ? Number(stats.openRate) : (delivered > 0 ? Number(((opened / delivered) * 100).toFixed(1)) : 0);
+  useEffect(() => {
+    prospectingService.getOverview().then(setProspectingOverview).catch(() => { });
+    if (typeof leadApi?.getReports === "function") {
+      leadApi
+        .getReports()
+        .then((res) => setMeetingsBooked(Number(res?.data?.outcomes?.meetings || 0)))
+        .catch(() => { });
+    }
+  }, []);
+
+  useEffect(() => {
+    const periodDays = period === "90D" ? 90 : period === "30D" ? 30 : 7;
+    let active = true;
+    const loadAsePerf = (silent = false) => {
+      if (!silent) setAseLoading(true);
+      leadApi
+        .getEmailPerformance(periodDays)
+        .then((res) => {
+          if (!active) return;
+          const d = res?.data || res || {};
+          setAseEmailPerf({
+            total: Number(d.total || 0),
+            delivered: Number(d.delivered || 0),
+            opened: Number(d.opened || 0),
+            unopened: Number(d.unopened || 0),
+            openRate: Number(d.openRate || 0),
+            totalLeads: Number(d.totalLeads || 0),
+            performanceData: Array.isArray(d.performanceData) ? d.performanceData : [],
+            monthlyData: Array.isArray(d.monthlyData) ? d.monthlyData : [],
+          });
+        })
+        .catch(() => { })
+        .finally(() => {
+          if (active && !silent) setAseLoading(false);
+        });
+    };
+    loadAsePerf(false);
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") loadAsePerf(true);
+    }, 15000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [period]);
+
+  const sent = aseEmailPerf.total;
+  const delivered = aseEmailPerf.delivered;
+  const opened = aseEmailPerf.opened;
+  const unopened = aseEmailPerf.unopened;
+  const openRate = aseEmailPerf.openRate;
 
   const statsCards = [
-    { label: "Emails Sent", value: sent, icon: Send, trend: "up", change: loading ? "…" : "Live" },
-    { label: "Emails Delivered", value: delivered, icon: ArrowUpRight, trend: "up", change: loading ? "…" : "Live" },
-    { label: "Emails Opened", value: opened, icon: Eye, trend: "up", change: loading ? "…" : "Live" },
-    { label: "Emails Unopened", value: unopened, icon: EyeOff, trend: unopened > 0 ? "down" : "up", change: loading ? "…" : "Live" },
-    { label: "Email Open Rate", value: openRate, suffix: "%", icon: TrendingUp, trend: "up", change: loading ? "…" : "Live" },
+    { label: "Emails Sent", value: sent, icon: Send, trend: "up", change: aseLoading ? "…" : "Live" },
+    { label: "Emails Delivered", value: delivered, icon: ArrowUpRight, trend: "up", change: aseLoading ? "…" : "Live" },
+    { label: "Emails Opened", value: opened, icon: Eye, trend: "up", change: aseLoading ? "…" : "Live" },
+    { label: "Emails Unopened", value: unopened, icon: EyeOff, trend: unopened > 0 ? "down" : "up", change: aseLoading ? "…" : "Live" },
+    { label: "Email Open Rate", value: openRate, suffix: "%", icon: TrendingUp, trend: "up", change: aseLoading ? "…" : "Live" },
   ];
 
-  const monthlyData = useMemo(() => buildMonthlyData(campaigns, mails), [campaigns, mails]);
-  const performanceData = useMemo(() => buildWeeklyPerformance(mails), [mails]);
+  const monthlyData = aseEmailPerf.monthlyData;
+  const performanceData = aseEmailPerf.performanceData;
   const todayLabel = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
   const handleCreate = async (payload) => {
@@ -238,16 +304,19 @@ function Dashboard() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveView(tab.id)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  activeView === tab.id
-                    ? "bg-primary text-primary-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${activeView === tab.id
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 {tab.label}
               </button>
             ))}
           </div>
+          <Button variant="outline" onClick={() => navigate("/find-leads")} className="w-full rounded-full sm:w-auto">
+            <Radar className="mr-1.5 size-4 text-primary" />
+            Find Leads
+          </Button>
           <Button onClick={() => setShowModal(true)} className="w-full rounded-full sm:w-auto">
             <Plus />
             Add Email Campaign
@@ -257,93 +326,138 @@ function Dashboard() {
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Card className="cursor-pointer transition hover:border-primary/40" onClick={() => navigate("/find-leads")}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground">Total Discovered Companies</CardTitle>
+            <Building2 className="size-4 text-primary" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold tabular-nums">
+              {prospectingOverview?.metrics?.companiesDiscovered ?? 0}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {prospectingOverview?.metrics?.companiesProfiled ?? 0} profiled · {prospectingOverview?.metrics?.buyingSignalsDetected ?? 0} signals
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="cursor-pointer transition hover:border-primary/40" onClick={() => navigate("/find-leads")}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground">Qualified Leads</CardTitle>
+            <CheckCircle2 className="size-4 text-primary" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold tabular-nums">
+              {prospectingOverview?.metrics?.qualifiedProspects ?? 0}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {prospectingOverview?.metrics?.leadsImported ?? 0} imported to NOVA · {prospectingOverview?.metrics?.emailsVerified ?? 0} verified emails
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="cursor-pointer transition hover:border-primary/40" onClick={() => navigate("/ase/reports")}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground">Meetings Booked</CardTitle>
+            <CalendarCheck className="size-4 text-primary" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold tabular-nums">{meetingsBooked}</div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {prospectingOverview?.metrics?.activeCampaigns ?? 0} active prospecting campaigns
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
       {activeView !== "ase" && (
         <>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {statsCards.map((stat) => (
-          <StatCard key={stat.label} stat={stat} />
-        ))}
-      </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {statsCards.map((stat) => (
+              <StatCard key={stat.label} stat={stat} />
+            ))}
+          </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
-        <Card className="min-w-0">
-          <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="text-base">Performance Over Time</CardTitle>
-              <CardDescription>{todayLabel}</CardDescription>
-            </div>
-            <div className="flex gap-1">
-              {["7D", "30D", "90D"].map((item) => (
-                <Button
-                  key={item}
-                  size="sm"
-                  variant={period === item ? "default" : "secondary"}
-                  onClick={() => setPeriod(item)}
-                >
-                  {item}
-                </Button>
-              ))}
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[240px] md:h-[280px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={performanceData}>
-                  <defs>
-                    <linearGradient id="colorSent" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={chart.primary} stopOpacity={0.3} />
-                      <stop offset="95%" stopColor={chart.primary} stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="colorOpened" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={chart.dim} stopOpacity={0.3} />
-                      <stop offset="95%" stopColor={chart.dim} stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
-                  <XAxis dataKey="day" stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} />
-                  <RechartsTooltip content={<CustomTooltip />} />
-                  <Area type="monotone" dataKey="sent" name="Sent" stroke={chart.primary} strokeWidth={2} fillOpacity={1} fill="url(#colorSent)" />
-                  <Area type="monotone" dataKey="opened" name="Opened" stroke={chart.dim} strokeWidth={2} fillOpacity={1} fill="url(#colorOpened)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-        <Calendar />
-      </div>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
+            <Card className="min-w-0">
+              <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <CardTitle className="text-base">Performance Over Time</CardTitle>
+                  <CardDescription>{todayLabel}</CardDescription>
+                </div>
+                <div className="flex gap-1">
+                  {["7D", "30D", "90D"].map((item) => (
+                    <Button
+                      key={item}
+                      size="sm"
+                      variant={period === item ? "default" : "secondary"}
+                      onClick={() => setPeriod(item)}
+                    >
+                      {item}
+                    </Button>
+                  ))}
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[240px] md:h-[280px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={performanceData}>
+                      <defs>
+                        <linearGradient id="colorSent" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor={chart.primary} stopOpacity={0.3} />
+                          <stop offset="95%" stopColor={chart.primary} stopOpacity={0} />
+                        </linearGradient>
+                        <linearGradient id="colorOpened" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor={chart.dim} stopOpacity={0.3} />
+                          <stop offset="95%" stopColor={chart.dim} stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+                      <XAxis dataKey="day" stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} />
+                      <YAxis stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} />
+                      <RechartsTooltip content={<CustomTooltip />} />
+                      <Area type="monotone" dataKey="sent" name="Sent" stroke={chart.primary} strokeWidth={2} fillOpacity={1} fill="url(#colorSent)" />
+                      <Area type="monotone" dataKey="opened" name="Opened" stroke={chart.dim} strokeWidth={2} fillOpacity={1} fill="url(#colorOpened)" />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+            <Calendar />
+          </div>
 
-      <Card className="min-w-0">
-        <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle className="text-base">Emails Sent by Month</CardTitle>
-            <CardDescription>Monthly email sending trends · {todayLabel}</CardDescription>
-          </div>
-          <div className="text-left sm:text-right">
-            <div className="flex items-center gap-1.5 sm:justify-end">
-              <TrendingUp className="size-4 text-primary" />
-              <span className="text-xl font-bold text-primary">{stats.total || 0}</span>
-            </div>
-            <p className="text-xs text-muted-foreground">Total Emails</p>
-            <p className="text-sm font-semibold">{stats.campaigns || 0} Campaigns</p>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="h-[220px] md:h-[260px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyData} barGap={8}>
-                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} />
-                <XAxis dataKey="month" stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} />
-                <RechartsTooltip content={<CustomTooltip />} />
-                <Bar dataKey="emails" name="Emails" fill={chart.primary} radius={[6, 6, 0, 0]} maxBarSize={40} />
-                <Bar dataKey="campaigns" name="Campaigns" fill={chart.dim} radius={[6, 6, 0, 0]} maxBarSize={40} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-      </Card>
+          <Card className="min-w-0">
+            <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle className="text-base">Emails Sent by Month</CardTitle>
+                <CardDescription>Monthly email sending trends · {todayLabel}</CardDescription>
+              </div>
+              <div className="text-left sm:text-right">
+                <div className="flex items-center gap-1.5 sm:justify-end">
+                  <TrendingUp className="size-4 text-primary" />
+                  <span className="text-xl font-bold text-primary">{aseEmailPerf.total}</span>
+                </div>
+                <p className="text-xs text-muted-foreground">Total ASE Emails</p>
+                <p className="text-sm font-semibold">{aseEmailPerf.totalLeads} Imported Leads</p>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[220px] md:h-[260px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyData} barGap={8}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} vertical={false} />
+                    <XAxis dataKey="month" stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} />
+                    <YAxis stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+                    <RechartsTooltip content={<CustomTooltip />} />
+                    <Bar dataKey="emails" name="Sent" fill={chart.primary} radius={[6, 6, 0, 0]} maxBarSize={40} />
+                    <Bar dataKey="opened" name="Opened" fill={chart.dim} radius={[6, 6, 0, 0]} maxBarSize={40} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
         </>
       )}
 

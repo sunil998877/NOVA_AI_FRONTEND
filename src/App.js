@@ -9,6 +9,7 @@ import { applyTheme, getTheme } from "./lib/theme";
 import LoadingScreen from "./components/LoadingScreen";
 import TopProgressBar from "./components/TopProgressBar";
 import { collabApi } from "./lib/api";
+import { RequireOnboardingComplete, RequireOnboardingIncomplete } from "./routes/ProtectedRoutes";
 
 const Landing = lazy(() => import("./pages/Landing"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -32,6 +33,7 @@ const UpdatePassword = lazy(() => import("./pages/UpdatePassword"));
 const CreatorCollabPortal = lazy(() => import("./pages/CreatorCollabPortal"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Leads = lazy(() => import("./pages/Leads"));
+const FindLeads = lazy(() => import("./pages/FindLeads"));
 const AseDashboard = lazy(() => import("./pages/ase/AseDashboard"));
 const AseLeads = lazy(() => import("./pages/ase/AseLeads"));
 const AseLeadDetail = lazy(() => import("./pages/ase/AseLeadDetail"));
@@ -40,6 +42,7 @@ const AseCallbacks = lazy(() => import("./pages/ase/AseCallbacks"));
 const AseCadenceQueue = lazy(() => import("./pages/ase/AseCadenceQueue"));
 const AseReplyQueue = lazy(() => import("./pages/ase/AseReplyQueue"));
 const AseApprovals = lazy(() => import("./pages/ase/AseApprovals"));
+const MeetingsPage = lazy(() => import("./pages/meetings/MeetingsPage"));
 const AseTeamConsole = lazy(() => import("./pages/ase/AseTeamConsole"));
 const AsePipeline = lazy(() => import("./pages/ase/AsePipeline"));
 const AseSegments = lazy(() => import("./pages/ase/AseSegments"));
@@ -49,6 +52,7 @@ const AseSettings = lazy(() => import("./pages/ase/AseSettings"));
 const AsePlaybook = lazy(() => import("./pages/ase/AsePlaybook"));
 const AseCalls = lazy(() => import("./pages/ase/AseCalls"));
 const FollowUpDashboard = lazy(() => import("./pages/followups/FollowUpDashboard"));
+const OnboardingPage = lazy(() => import("./pages/onboarding/OnboardingPage"));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -73,19 +77,15 @@ function AppShell() {
 }
 
 function RequireAuth() {
-  const { authed } = useAuth();
-  if (!authed) {
-    return <Navigate to="/login" replace />;
-  }
-  return <AppShell />;
+  return (
+    <RequireOnboardingComplete>
+      <AppShell />
+    </RequireOnboardingComplete>
+  );
 }
 
 function RequireAuthBare() {
-  const { authed } = useAuth();
-  if (!authed) {
-    return <Navigate to="/login" replace />;
-  }
-  return <Outlet />;
+  return <RequireOnboardingComplete />;
 }
 
 function RequireAseAdmin() {
@@ -137,6 +137,9 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/update-password" element={<UpdatePassword />} />
         <Route path="/collab/:token" element={<CreatorCollabPortal />} />
+        <Route element={<RequireOnboardingIncomplete />}>
+          <Route path="/onboarding" element={<OnboardingPage />} />
+        </Route>
         <Route element={<RequireAuthBare />}>
           <Route path="/chat" element={<Chat />} />
           <Route path="/chat/:id" element={<Chat />} />
@@ -156,6 +159,7 @@ function App() {
           <Route path="/my-influencers" element={<MyInfluencers />} />
           <Route path="/collaboration-history" element={<CollaborationHistory />} />
           <Route path="/leads" element={<Leads />} />
+          <Route path="/find-leads" element={<FindLeads />} />
           <Route path="/ase/dashboard" element={<AseDashboard />} />
           <Route path="/ase/leads" element={<AseLeads />} />
           <Route path="/ase/leads/import" element={<AseLeadImport />} />
@@ -164,6 +168,7 @@ function App() {
           <Route path="/ase/cadence" element={<AseCadenceQueue />} />
           <Route path="/ase/replies" element={<AseReplyQueue />} />
           <Route path="/ase/approvals" element={<AseApprovals />} />
+          <Route path="/meetings" element={<MeetingsPage />} />
           <Route path="/ase/calls" element={<AseCalls />} />
           <Route path="/calls" element={<AseCalls />} />
           <Route path="/ase/team-console" element={<AseTeamConsole />} />

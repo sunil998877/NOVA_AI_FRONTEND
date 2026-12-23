@@ -28,10 +28,16 @@ function sanitizeOutreachBody(text, senderName = "NOVA AI") {
     return `${g} ${formatFirstName(name)}`;
   });
 
-  if (/Best regards/i.test(out)) {
-    out = out.replace(/\s*Best regards[\s\S]*$/i, `\n\nBest regards,\n${senderName}`);
-  } else {
-    out = `${out.trim()}\n\nBest regards,\n${senderName}`;
+  out = out
+    .replace(/\s*Best regards[\s\S]*$/i, "")
+    .replace(/\n+[ \t]*(?:thank you|thanks|regards|best|kind regards|warm regards|many thanks|sincerely|cheers)[ \t]*[,!.]?[ \t]*(?:\n[^\n]{0,60}){0,3}\s*$/i, "")
+    .trim();
+
+  const cleanSender = String(senderName || "").trim();
+  if (cleanSender) {
+    const escaped = cleanSender.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    out = out.replace(new RegExp(`\\n+[ \\t]*${escaped}(?: Team)?[ \\t]*$`, "i"), "").trim();
+    out = `${out}\n\n${cleanSender}`;
   }
 
   return out.replace(/\n{3,}/g, "\n\n").trim();
@@ -71,9 +77,12 @@ function computeInitialDraft(lead) {
   const senderName = "NOVA AI";
 
   if (email.subject && email.text) {
+    const isSellbirdExact = email.generator === "sellbird_claude" || /\n---\n[\s\S]*$/m.test(String(email.text));
     return {
       subject: email.subject,
-      text: sanitizeOutreachBody(email.text, senderName),
+      text: isSellbirdExact
+        ? String(email.text).replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim()
+        : sanitizeOutreachBody(email.text, senderName),
       isEdited: Boolean(email.is_edited),
       ready: true,
     };
@@ -240,7 +249,9 @@ export default function AiGeneratedEmailCard({ lead, onLeadUpdated }) {
           <div className="flex items-center gap-2 flex-wrap">
             <Mail className="w-4 h-4 text-primary" />
             <CardTitle className="text-base font-semibold">
-              {isEditing ? "Edit Professional Email" : "Professional email"}
+              {isEditing
+                ? (email.generator === "sellbird_claude" ? "Edit Sellbird AI Email" : "Edit Professional Email")
+                : (email.generator === "sellbird_claude" ? "Sellbird AI email" : "Professional email")}
             </CardTitle>
             <Badge variant={badge.variant} className="text-[10px]">{badge.label}</Badge>
             {isEdited && !email.generation_status && !busy && (

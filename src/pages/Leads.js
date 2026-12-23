@@ -12,6 +12,7 @@ import {
   Flame,
   Phone,
   Mail,
+  MailOpen,
   ShieldAlert,
   UserCheck,
   ChevronRight,
@@ -58,6 +59,127 @@ const STATUS_VARIANTS = {
   CLOSED_LOST: "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300",
   SUPPRESSED_DNC: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300 font-bold",
 };
+
+function cleanScrapedEntityLabel(raw) {
+  const value = String(raw || "").replace(/\s+/g, " ").trim();
+  if (!value) return "";
+  return value.replace(/\s+contact$/i, "").trim();
+}
+
+function splitTitleAndTagline(raw) {
+  const clean = cleanScrapedEntityLabel(raw);
+  if (!clean) return { title: "", tagline: "" };
+  const sepMatch = clean.match(/^(.{3,38}?)(?:\s*[:|–—-]\s+)(.+)$/);
+  if (sepMatch && clean.length > 36) {
+    return { title: sepMatch[1].trim(), tagline: sepMatch[2].trim() };
+  }
+  return { title: clean, tagline: "" };
+}
+
+function initialsFromLabel(label, email) {
+  const words = String(label || "")
+    .replace(/[^a-zA-Z0-9\s]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  if (words.length === 1 && words[0].length >= 2) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+  const local = String(email || "").split("@")[0].replace(/[^a-zA-Z0-9]/g, "");
+  return (local.slice(0, 2) || "CB").toUpperCase();
+}
+
+function formatCallbackLeadDisplay(cb = {}) {
+  const rawName = cleanScrapedEntityLabel(cb.lead_name);
+  const rawCompany = cleanScrapedEntityLabel(cb.lead_company);
+  const emailDomain = String(cb.lead_email || "").includes("@")
+    ? String(cb.lead_email).split("@")[1].trim()
+    : "";
+  const sourceLabel = rawName || rawCompany || (emailDomain ? emailDomain : `Lead #${cb.lead_id}`);
+  const { title: parsedTitle, tagline } = splitTitleAndTagline(sourceLabel);
+  const primaryTitle = parsedTitle || `Lead #${cb.lead_id}`;
+  const fullNameTooltip = rawName || rawCompany || primaryTitle;
+
+  const companyParsed = splitTitleAndTagline(rawCompany);
+  let subtitle = "";
+  if (
+    rawCompany &&
+    rawCompany.toLowerCase() !== rawName.toLowerCase() &&
+    rawCompany.toLowerCase() !== primaryTitle.toLowerCase()
+  ) {
+    subtitle = rawCompany;
+  } else if (tagline || companyParsed.tagline) {
+    subtitle = tagline || companyParsed.tagline;
+  } else if (emailDomain) {
+    subtitle = emailDomain;
+  } else {
+    subtitle = `Lead #${cb.lead_id}`;
+  }
+
+  return {
+    primaryTitle,
+    fullNameTooltip,
+    subtitle,
+    initials: initialsFromLabel(primaryTitle, cb.lead_email),
+    priority: cb.priority ?? cb.lead_priority ?? 50,
+  };
+}
+
+function formatCallbackDeadlineIst(dueAt) {
+  if (!dueAt) {
+    return { timeLabel: "Not scheduled", dateLabel: "—", relativeLabel: "" };
+  }
+  const d = new Date(dueAt);
+  if (Number.isNaN(d.getTime())) {
+    return { timeLabel: "Invalid date", dateLabel: "—", relativeLabel: "" };
+  }
+  const timePart = d.toLocaleTimeString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+  const dateLabel = d.toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+  const diffMinutes = Math.round((d.getTime() - Date.now()) / 60000);
+  let relativeLabel = "";
+  if (diffMinutes < 0) {
+    const absMins = Math.abs(diffMinutes);
+    if (absMins < 60) relativeLabel = `${absMins}m overdue`;
+    else if (absMins < 1440) relativeLabel = `${Math.floor(absMins / 60)}h overdue`;
+    else relativeLabel = `${Math.floor(absMins / 1440)}d overdue`;
+  } else if (diffMinutes <= 60) {
+    relativeLabel = `Due in ${Math.max(diffMinutes, 1)}m`;
+  } else if (diffMinutes < 1440) {
+    relativeLabel = `Due in ${Math.floor(diffMinutes / 60)}h`;
+  } else {
+    relativeLabel = `Due in ${Math.floor(diffMinutes / 1440)}d`;
+  }
+  return {
+    timeLabel: `${timePart.toUpperCase()} IST`,
+    dateLabel,
+    relativeLabel,
+  };
+}
+
+function parseCallbackNotes(notes) {
+  const raw = String(notes || "").replace(/\s+/g, " ").trim();
+  if (!raw) {
+    return { tag: "Handoff", body: "Prospect queued for sales rep follow-up.", full: "Handoff: Prospect queued for sales rep follow-up." };
+  }
+  const match = raw.match(/^([^:]{3,32}):\s+(.+)$/);
+  if (match) {
+    return { tag: match[1].trim(), body: match[2].trim(), full: raw };
+  }
+  return { tag: null, body: raw, full: raw };
+}
 
 export default function Leads() {
   const [activeTab, setActiveTab] = useState("all");
@@ -236,7 +358,13 @@ export default function Leads() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">
-        <Card className="border-border">
+        <Card
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveTab("all")}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab("all"); } }}
+          className={`cursor-pointer transition-colors hover:border-primary/50 ${activeTab === "all" ? "border-primary ring-1 ring-primary/20" : "border-border"}`}
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Ingested Leads</CardTitle>
           </CardHeader>
@@ -246,7 +374,13 @@ export default function Leads() {
           </CardContent>
         </Card>
 
-        <Card className="border-border">
+        <Card
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveTab("pipeline")}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab("pipeline"); } }}
+          className={`cursor-pointer transition-colors hover:border-purple-400/70 ${activeTab === "pipeline" ? "border-purple-500 ring-1 ring-purple-500/20" : "border-border"}`}
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
               Active in Outreach
@@ -259,7 +393,17 @@ export default function Leads() {
           </CardContent>
         </Card>
 
-        <Card className={stats.callbacks?.overdue_count > 0 ? "border-rose-400 bg-rose-50/20" : "border-border"}>
+        <Card
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveTab("callbacks")}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab("callbacks"); } }}
+          className={`cursor-pointer transition-colors hover:border-amber-400/70 ${
+            activeTab === "callbacks"
+              ? "border-amber-500 ring-1 ring-amber-500/20"
+              : (stats.callbacks?.overdue_count > 0 ? "border-rose-400 bg-rose-50/20" : "border-border")
+          }`}
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
               Hot Rep Callbacks
@@ -277,7 +421,13 @@ export default function Leads() {
           </CardContent>
         </Card>
 
-        <Card className="border-border">
+        <Card
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveTab("dnc")}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab("dnc"); } }}
+          className={`cursor-pointer transition-colors hover:border-slate-400/70 ${activeTab === "dnc" ? "border-slate-500 ring-1 ring-slate-500/20" : "border-border"}`}
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
               Closed / DNC
@@ -342,89 +492,261 @@ export default function Leads() {
         </Button>
       </div>
 
-      {activeTab === "callbacks" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-amber-500" />
-              Human Sales Rep Callback Queue (30m SLA)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-md border overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Lead</TableHead>
-                    <TableHead>Phone / Email</TableHead>
-                    <TableHead>Due Deadline</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Notes</TableHead>
-                    <TableHead className="w-[140px]">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {callbacks.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                        No pending callbacks. Leads requiring human follow-up will appear here.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    callbacks.map((cb) => {
-                      const isOverdue = cb.status === "OVERDUE" || (cb.status === "OPEN" && new Date(cb.due_at) < new Date());
-                      return (
-                        <TableRow key={cb.id} className={isOverdue ? "bg-rose-50/30 dark:bg-rose-950/20" : ""}>
-                          <TableCell className="font-medium">
-                            <button
-                              onClick={() => openLeadDetail(cb.lead_id)}
-                              className="text-left hover:underline text-primary"
-                            >
-                              {cb.lead_name || "Lead #" + cb.lead_id}
-                            </button>
-                            <div className="text-xs text-muted-foreground">{cb.lead_company || "-"}</div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="text-sm font-mono">{cb.lead_phone || "-"}</div>
-                            <div className="text-xs text-muted-foreground">{cb.lead_email}</div>
-                          </TableCell>
-                          <TableCell>
-                            <div className={`text-xs font-semibold ${isOverdue ? "text-rose-600" : "text-muted-foreground"}`}>
-                              {new Date(cb.due_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                            </div>
-                            <div className="text-[10px] text-muted-foreground">
-                              {new Date(cb.due_at).toLocaleDateString()}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={isOverdue ? "destructive" : "secondary"}>
-                              {isOverdue ? "OVERDUE" : cb.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-xs max-w-xs truncate">{cb.notes || "Handoff from voice/email"}</TableCell>
-                          <TableCell>
-                            {cb.status !== "COMPLETED" ? (
-                              <Button
-                                size="sm"
-                                variant="default"
-                                onClick={() => setCompleteCallbackTarget(cb)}
-                              >
-                                Call
-                              </Button>
-                            ) : (
-                              <Badge variant="outline" className="text-emerald-600">Completed</Badge>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
+      {activeTab === "callbacks" ? (() => {
+        const totalCallbacks = callbacks.length;
+        const overdueCallbacks = callbacks.filter(
+          (cb) => cb.status === "OVERDUE" || (cb.status === "OPEN" && cb.due_at && new Date(cb.due_at) < new Date())
+        ).length;
+        const completedCallbacks = callbacks.filter((cb) => cb.status === "COMPLETED").length;
+        return (
+          <Card className="overflow-hidden border-border/80 shadow-sm">
+            <CardHeader className="border-b border-border/60 bg-muted/20 px-6 py-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-800 dark:bg-amber-950/40">
+                    <Clock className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <CardTitle className="text-base font-semibold tracking-tight">
+                        Human Sales Rep Callback Queue
+                      </CardTitle>
+                      <Badge variant="outline" className="text-[11px] font-medium bg-background">
+                        30m SLA
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      High-intent prospects handed off for human follow-up
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline" className="text-xs font-medium bg-background">
+                    {totalCallbacks} Total
+                  </Badge>
+                  {overdueCallbacks > 0 && (
+                    <Badge
+                      variant="outline"
+                      className="text-xs font-medium bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800"
+                    >
+                      {overdueCallbacks} Overdue
+                    </Badge>
                   )}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
-      ) : (
+                  {completedCallbacks > 0 && (
+                    <Badge
+                      variant="outline"
+                      className="text-xs font-medium bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
+                    >
+                      {completedCallbacks} Completed
+                    </Badge>
+                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs"
+                    onClick={() => {
+                      fetchCallbacks();
+                      fetchStats();
+                    }}
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Refresh
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <Table className="table-fixed min-w-[980px] w-full">
+                  <TableHeader className="bg-muted/40">
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="w-[24%] pl-6 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Lead &amp; Company
+                      </TableHead>
+                      <TableHead className="w-[21%] whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Contact Info
+                      </TableHead>
+                      <TableHead className="w-[14%] whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        SLA Deadline
+                      </TableHead>
+                      <TableHead className="w-[11%] whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Status
+                      </TableHead>
+                      <TableHead className="w-[13%] whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Handoff Notes
+                      </TableHead>
+                      <TableHead className="w-[17%] pr-6 text-right whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Action
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {callbacks.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="h-28 text-center text-sm text-muted-foreground">
+                          No pending callbacks. Leads requiring human follow-up will appear here.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      callbacks.map((cb) => {
+                        const isCompleted = cb.status === "COMPLETED";
+                        const isOverdue = !isCompleted && (cb.status === "OVERDUE" || (cb.status === "OPEN" && cb.due_at && new Date(cb.due_at) < new Date()));
+                        const leadInfo = formatCallbackLeadDisplay(cb);
+                        const deadline = formatCallbackDeadlineIst(cb.due_at);
+                        const noteInfo = parseCallbackNotes(cb.notes);
+                        return (
+                          <TableRow
+                            key={cb.id}
+                            className={
+                              isOverdue
+                                ? "bg-rose-50/25 hover:bg-rose-50/45 dark:bg-rose-950/15 dark:hover:bg-rose-950/25"
+                                : "hover:bg-muted/40"
+                            }
+                          >
+                            <TableCell className="pl-6 py-4 align-middle">
+                              <div className="flex items-start gap-3 min-w-0">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-primary/10 text-xs font-semibold text-primary">
+                                  {leadInfo.initials}
+                                </div>
+                                <div className="min-w-0 flex-1 space-y-1">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => openLeadDetail(cb.lead_id)}
+                                      title={leadInfo.fullNameTooltip}
+                                      className="truncate text-left text-sm font-semibold text-foreground hover:text-primary hover:underline"
+                                    >
+                                      {leadInfo.primaryTitle}
+                                    </button>
+                                    <Badge variant="outline" className="shrink-0 font-mono text-[10px] px-1.5 py-0 h-4 bg-background">
+                                      P-{leadInfo.priority}
+                                    </Badge>
+                                  </div>
+                                  <div
+                                    title={leadInfo.subtitle}
+                                    className="flex items-center gap-1 text-xs text-muted-foreground min-w-0"
+                                  >
+                                    <Building className="h-3 w-3 shrink-0 text-muted-foreground/70" />
+                                    <span className="truncate">{leadInfo.subtitle}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell className="py-4 align-middle">
+                              <div className="space-y-1 min-w-0">
+                                <div className="flex items-center gap-1.5 text-xs min-w-0">
+                                  <Phone className="h-3 w-3 shrink-0 text-muted-foreground/70" />
+                                  {cb.lead_phone ? (
+                                    <span className="font-mono font-medium text-foreground truncate">
+                                      {cb.lead_phone}
+                                    </span>
+                                  ) : (
+                                    <span className="italic text-muted-foreground">No phone on record</span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
+                                  <Mail className="h-3 w-3 shrink-0 text-muted-foreground/70" />
+                                  <span title={cb.lead_email || ""} className="truncate">
+                                    {cb.lead_email || "No email"}
+                                  </span>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell className="py-4 align-middle">
+                              <div className="space-y-0.5">
+                                <div className={`text-xs font-semibold ${isOverdue ? "text-rose-600 dark:text-rose-400" : "text-foreground"}`}>
+                                  {deadline.timeLabel}
+                                </div>
+                                <div className="text-[11px] text-muted-foreground">
+                                  {deadline.dateLabel}
+                                </div>
+                                {deadline.relativeLabel && !isCompleted && (
+                                  <div className={`text-[10px] font-medium ${isOverdue ? "text-rose-500" : "text-amber-600"}`}>
+                                    {deadline.relativeLabel}
+                                  </div>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell className="py-4 align-middle">
+                              {isCompleted ? (
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  COMPLETED
+                                </span>
+                              ) : isOverdue ? (
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />
+                                  OVERDUE
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                                  {cb.status || "OPEN"}
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell className="py-4 align-middle">
+                              <div title={noteInfo.full} className="space-y-0.5 min-w-0">
+                                {noteInfo.tag && (
+                                  <div className="text-[10px] font-semibold uppercase tracking-wide text-primary/80 truncate">
+                                    {noteInfo.tag}
+                                  </div>
+                                )}
+                                <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                                  {noteInfo.body}
+                                </p>
+                              </div>
+                            </TableCell>
+                            <TableCell className="pr-6 py-4 align-middle text-right">
+                              <div className="flex items-center justify-end gap-2">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  className="h-8 w-8 shrink-0 rounded-lg p-0"
+                                  title="View lead details"
+                                  onClick={() => openLeadDetail(cb.lead_id)}
+                                >
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                </Button>
+                                {!isCompleted ? (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="default"
+                                    className="h-8 shrink-0 px-3 text-xs font-medium whitespace-nowrap"
+                                    onClick={() => setCompleteCallbackTarget(cb)}
+                                  >
+                                    {cb.lead_phone ? (
+                                      <>
+                                        <Phone className="mr-1.5 h-3.5 w-3.5" />
+                                        Call
+                                      </>
+                                    ) : (
+                                      <>
+                                        <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                                        Follow Up
+                                      </>
+                                    )}
+                                  </Button>
+                                ) : (
+                                  <Badge variant="outline" className="shrink-0 text-emerald-600 border-emerald-200 bg-emerald-50/50">
+                                    Done
+                                  </Badge>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })() : (
         <Card>
           <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4">
             <CardTitle>Autonomous Pipeline Leads</CardTitle>
@@ -471,6 +793,7 @@ export default function Leads() {
                     <TableHead>Lead / Company</TableHead>
                     <TableHead>Priority</TableHead>
                     <TableHead>Lifecycle State</TableHead>
+                    <TableHead>Email Open</TableHead>
                     <TableHead>Next Best Action</TableHead>
                     <TableHead>Attempts</TableHead>
                     <TableHead className="w-[100px]"></TableHead>
@@ -479,11 +802,11 @@ export default function Leads() {
                 <TableBody>
                   {loading ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="h-24 text-center">Loading leads...</TableCell>
+                      <TableCell colSpan={8} className="h-24 text-center">Loading leads...</TableCell>
                     </TableRow>
                   ) : leads.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                      <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                         No leads found in this filter.
                       </TableCell>
                     </TableRow>
@@ -520,6 +843,24 @@ export default function Leads() {
                             <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs ${statusClass}`}>
                               {lead.status}
                             </span>
+                          </TableCell>
+                          <TableCell onClick={() => openLeadDetail(lead.id)} className="whitespace-nowrap">
+                            {lead.email_opened || Number(lead.email_open_count || 0) > 0 ? (
+                              <span
+                                title={lead.email_opened_at ? `Opened at ${new Date(lead.email_opened_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} IST` : "Email opened"}
+                                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                              >
+                                <MailOpen className="h-3 w-3" />
+                                Opened{Number(lead.email_open_count || 0) > 1 ? ` (${lead.email_open_count})` : ""}
+                              </span>
+                            ) : (Number(counters.email || 0) > 0 || Boolean(lead.metadata?.outreach_email?.sent_at)) ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                <Mail className="h-3 w-3" />
+                                Not opened
+                              </span>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            )}
                           </TableCell>
                           <TableCell onClick={() => openLeadDetail(lead.id)}>
                             <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
@@ -585,16 +926,18 @@ export default function Leads() {
         </Card>
       )}
 
-      <div className="flex flex-col items-center justify-center -mt-3 mb-6 gap-2">
-        <SegmentedPagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={handlePageChange}
-        />
-        <p className="text-center text-xs text-muted-foreground">
-          Page {currentPage} of {totalPages} &nbsp;·&nbsp; {totalCount || leads.length} lead{(totalCount || leads.length) !== 1 ? "s" : ""}
-        </p>
-      </div>
+      {activeTab !== "callbacks" && (
+        <div className="flex flex-col items-center justify-center -mt-3 mb-6 gap-2">
+          <SegmentedPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+          />
+          <p className="text-center text-xs text-muted-foreground">
+            Page {currentPage} of {totalPages} &nbsp;·&nbsp; {totalCount || leads.length} lead{(totalCount || leads.length) !== 1 ? "s" : ""}
+          </p>
+        </div>
+      )}
 
       {selectedLead && (
         <LeadDetailModal

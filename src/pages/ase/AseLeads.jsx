@@ -5,6 +5,7 @@ import {
   Upload,
   Phone,
   Mail,
+  MailOpen,
   Clock,
   ShieldAlert,
   ChevronRight,
@@ -110,6 +111,44 @@ function LeadIdentity({ lead }) {
   );
 }
 
+function EmailOpenBadge({ lead }) {
+  const openCount = Number(lead?.email_open_count || 0);
+  const opened = Boolean(lead?.email_opened) || openCount > 0;
+  const emailSent =
+    Number(lead?.attempt_counters?.email || 0) > 0 ||
+    Boolean(lead?.metadata?.outreach_email?.sent_at);
+
+  if (opened) {
+    const openedLabel = lead?.email_opened_at
+      ? new Date(lead.email_opened_at).toLocaleString("en-IN", {
+          timeZone: "Asia/Kolkata",
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "";
+    return (
+      <span
+        title={openedLabel ? `Opened at ${openedLabel} IST` : "Email opened"}
+        className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+      >
+        <MailOpen className="h-3 w-3" />
+        Opened{openCount > 1 ? ` (${openCount})` : ""}
+      </span>
+    );
+  }
+  if (emailSent) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+        <Mail className="h-3 w-3" />
+        Not opened
+      </span>
+    );
+  }
+  return <span className="text-xs text-muted-foreground">—</span>;
+}
+
 function LeadCard({ lead, selected, onToggle }) {
   const nba = listNextBestAction(lead);
   return (
@@ -125,6 +164,7 @@ function LeadCard({ lead, selected, onToggle }) {
           <div className="truncate text-xs text-muted-foreground">{lead.industry || lead.location || "—"}</div>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <StatusPill status={lead.status} />
+            <EmailOpenBadge lead={lead} />
             <NbaLine nba={nba} />
           </div>
           <div className="mt-2 text-xs">
@@ -387,6 +427,7 @@ export default function AseLeads() {
                   <TableHead className="min-w-[180px] whitespace-nowrap px-3">Company & Industry</TableHead>
                   <TableHead className="whitespace-nowrap px-3">Priority</TableHead>
                   <TableHead className="whitespace-nowrap px-3">Lifecycle State</TableHead>
+                  <TableHead className="whitespace-nowrap px-3">Email Open</TableHead>
                   <TableHead className="min-w-[140px] whitespace-nowrap px-3">Next Best Action</TableHead>
                   <TableHead className="min-w-[220px] whitespace-nowrap px-3">Cadence</TableHead>
                   <TableHead className="min-w-[140px] whitespace-nowrap px-3">Assigned Rep</TableHead>
@@ -396,13 +437,13 @@ export default function AseLeads() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="py-10 text-center text-muted-foreground">
+                    <TableCell colSpan={10} className="py-10 text-center text-muted-foreground">
                       Loading Lead Store...
                     </TableCell>
                   </TableRow>
                 ) : leads.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="py-12 text-center text-muted-foreground">
+                    <TableCell colSpan={10} className="py-12 text-center text-muted-foreground">
                       No leads match your search criteria.
                     </TableCell>
                   </TableRow>
@@ -430,6 +471,9 @@ export default function AseLeads() {
                         </TableCell>
                         <TableCell className="px-3 py-3">
                           <StatusPill status={lead.status} />
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap px-3 py-3">
+                          <EmailOpenBadge lead={lead} />
                         </TableCell>
                         <TableCell className="whitespace-nowrap px-3 py-3">
                           <NbaLine nba={nba} />
