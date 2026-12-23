@@ -12,6 +12,7 @@ import {
   Flame,
   Phone,
   Mail,
+  MailOpen,
   ShieldAlert,
   UserCheck,
   ChevronRight,
@@ -357,7 +358,13 @@ export default function Leads() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">
-        <Card className="border-border">
+        <Card
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveTab("all")}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab("all"); } }}
+          className={`cursor-pointer transition-colors hover:border-primary/50 ${activeTab === "all" ? "border-primary ring-1 ring-primary/20" : "border-border"}`}
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Ingested Leads</CardTitle>
           </CardHeader>
@@ -367,7 +374,13 @@ export default function Leads() {
           </CardContent>
         </Card>
 
-        <Card className="border-border">
+        <Card
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveTab("pipeline")}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab("pipeline"); } }}
+          className={`cursor-pointer transition-colors hover:border-purple-400/70 ${activeTab === "pipeline" ? "border-purple-500 ring-1 ring-purple-500/20" : "border-border"}`}
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
               Active in Outreach
@@ -380,7 +393,17 @@ export default function Leads() {
           </CardContent>
         </Card>
 
-        <Card className={stats.callbacks?.overdue_count > 0 ? "border-rose-400 bg-rose-50/20" : "border-border"}>
+        <Card
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveTab("callbacks")}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab("callbacks"); } }}
+          className={`cursor-pointer transition-colors hover:border-amber-400/70 ${
+            activeTab === "callbacks"
+              ? "border-amber-500 ring-1 ring-amber-500/20"
+              : (stats.callbacks?.overdue_count > 0 ? "border-rose-400 bg-rose-50/20" : "border-border")
+          }`}
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
               Hot Rep Callbacks
@@ -398,7 +421,13 @@ export default function Leads() {
           </CardContent>
         </Card>
 
-        <Card className="border-border">
+        <Card
+          role="button"
+          tabIndex={0}
+          onClick={() => setActiveTab("dnc")}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab("dnc"); } }}
+          className={`cursor-pointer transition-colors hover:border-slate-400/70 ${activeTab === "dnc" ? "border-slate-500 ring-1 ring-slate-500/20" : "border-border"}`}
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
               Closed / DNC
@@ -764,6 +793,7 @@ export default function Leads() {
                     <TableHead>Lead / Company</TableHead>
                     <TableHead>Priority</TableHead>
                     <TableHead>Lifecycle State</TableHead>
+                    <TableHead>Email Open</TableHead>
                     <TableHead>Next Best Action</TableHead>
                     <TableHead>Attempts</TableHead>
                     <TableHead className="w-[100px]"></TableHead>
@@ -772,11 +802,11 @@ export default function Leads() {
                 <TableBody>
                   {loading ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="h-24 text-center">Loading leads...</TableCell>
+                      <TableCell colSpan={8} className="h-24 text-center">Loading leads...</TableCell>
                     </TableRow>
                   ) : leads.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                      <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                         No leads found in this filter.
                       </TableCell>
                     </TableRow>
@@ -813,6 +843,24 @@ export default function Leads() {
                             <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs ${statusClass}`}>
                               {lead.status}
                             </span>
+                          </TableCell>
+                          <TableCell onClick={() => openLeadDetail(lead.id)} className="whitespace-nowrap">
+                            {lead.email_opened || Number(lead.email_open_count || 0) > 0 ? (
+                              <span
+                                title={lead.email_opened_at ? `Opened at ${new Date(lead.email_opened_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} IST` : "Email opened"}
+                                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                              >
+                                <MailOpen className="h-3 w-3" />
+                                Opened{Number(lead.email_open_count || 0) > 1 ? ` (${lead.email_open_count})` : ""}
+                              </span>
+                            ) : (Number(counters.email || 0) > 0 || Boolean(lead.metadata?.outreach_email?.sent_at)) ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                <Mail className="h-3 w-3" />
+                                Not opened
+                              </span>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            )}
                           </TableCell>
                           <TableCell onClick={() => openLeadDetail(lead.id)}>
                             <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
