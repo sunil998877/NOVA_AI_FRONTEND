@@ -41,6 +41,7 @@ import { companyResearchView } from "../lib/companyResearchView";
 import SegmentedPagination from "../components/ui/pagination";
 import CsvExcelImportDialog from "../components/leads/CsvExcelImportDialog";
 import InternationalPhoneInput from "../components/leads/InternationalPhoneInput";
+import LeadSourceBadge from "../components/leads/LeadSourceBadge";
 
 const HEALTH_COLORS = {
   GREEN: "bg-emerald-500",
@@ -398,11 +399,10 @@ export default function Leads() {
           tabIndex={0}
           onClick={() => setActiveTab("callbacks")}
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab("callbacks"); } }}
-          className={`cursor-pointer transition-colors hover:border-amber-400/70 ${
-            activeTab === "callbacks"
-              ? "border-amber-500 ring-1 ring-amber-500/20"
-              : (stats.callbacks?.overdue_count > 0 ? "border-rose-400 bg-rose-50/20" : "border-border")
-          }`}
+          className={`cursor-pointer transition-colors hover:border-amber-400/70 ${activeTab === "callbacks"
+            ? "border-amber-500 ring-1 ring-amber-500/20"
+            : (stats.callbacks?.overdue_count > 0 ? "border-rose-400 bg-rose-50/20" : "border-border")
+            }`}
         >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
@@ -791,6 +791,7 @@ export default function Leads() {
                   <TableRow>
                     <TableHead className="w-[50px] text-center font-bold text-xs">#</TableHead>
                     <TableHead>Lead / Company</TableHead>
+                    <TableHead>Source</TableHead>
                     <TableHead>Priority</TableHead>
                     <TableHead>Lifecycle State</TableHead>
                     <TableHead>Email Open</TableHead>
@@ -802,11 +803,11 @@ export default function Leads() {
                 <TableBody>
                   {loading ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="h-24 text-center">Loading leads...</TableCell>
+                      <TableCell colSpan={9} className="h-24 text-center">Loading leads...</TableCell>
                     </TableRow>
                   ) : leads.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
+                      <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
                         No leads found in this filter.
                       </TableCell>
                     </TableRow>
@@ -833,6 +834,9 @@ export default function Leads() {
                             <div className="text-xs text-muted-foreground">
                               {lead.company || lead.email}
                             </div>
+                          </TableCell>
+                          <TableCell onClick={() => openLeadDetail(lead.id)}>
+                            <LeadSourceBadge lead={lead} />
                           </TableCell>
                           <TableCell onClick={() => openLeadDetail(lead.id)}>
                             <Badge variant="outline" className="font-mono text-xs">

@@ -1,10 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { Button } from "../../components/ui/button";
 import { useToast } from "../../components/ui/toast";
 import { useOnboarding } from "../../hooks/useOnboarding";
 import { onboardingApi } from "../../services/onboardingApi";
 import OnboardingCard from "./components/OnboardingCard";
+import SellbirdOverview from "./components/SellbirdOverview";
 import SetupSuccess from "./components/SetupSuccess";
+import StepGuidancePanel from "./components/StepGuidancePanel";
 import StepProgress from "./components/StepProgress";
 import BuyingSignalsStep from "./steps/BuyingSignalsStep";
 import CompanyProductStep from "./steps/CompanyProductStep";
@@ -14,10 +18,22 @@ import OutreachConfigurationStep from "./steps/OutreachConfigurationStep";
 export default function OnboardingPage() {
   const navigate = useNavigate();
   const { success, error: toastError } = useToast();
-  const { profile, channelReadiness, discoveryProviders, applyUpdate } = useOnboarding();
+  const {
+    profile,
+    initialized,
+    onboardingCompleted,
+    channelReadiness,
+    discoveryProviders,
+    applyUpdate,
+  } = useOnboarding();
 
-  const [step, setStep] = useState(() => Number(profile?.onboarding_step || 1));
-  const [maxReachableStep, setMaxReachableStep] = useState(() => Number(profile?.onboarding_step || 1));
+  const [step, setStep] = useState(() =>
+    profile?.onboarding_completed ? 1 : Math.max(1, Math.min(Number(profile?.onboarding_step || 1), 4))
+  );
+  const [maxReachableStep, setMaxReachableStep] = useState(() =>
+    profile?.onboarding_completed ? 4 : Math.max(1, Math.min(Number(profile?.onboarding_step || 1), 4))
+  );
+  const [editingSetup, setEditingSetup] = useState(false);
   const [saving, setSaving] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [completedView, setCompletedView] = useState(false);
@@ -77,11 +93,17 @@ export default function OnboardingPage() {
     outreach_working_hours: { start: "09:00", end: "18:00" },
   });
 
+  const stepInitializedRef = useRef(false);
+
   useEffect(() => {
     if (!profile) return;
     const savedStep = Math.max(1, Math.min(Number(profile.onboarding_step || 1), 4));
-    setStep(savedStep);
-    setMaxReachableStep((prev) => Math.max(prev, savedStep));
+    const isCompleted = Boolean(profile.onboarding_completed);
+    if (!stepInitializedRef.current) {
+      stepInitializedRef.current = true;
+      setStep(isCompleted ? 1 : savedStep);
+    }
+    setMaxReachableStep((prev) => Math.max(prev, isCompleted ? 4 : savedStep));
     if (profile.company_info && Object.keys(profile.company_info).length) {
       setCompanyInfo((prev) => ({ ...prev, ...profile.company_info }));
     }
@@ -157,7 +179,10 @@ export default function OnboardingPage() {
         ...payload,
         next_step: nextStep,
       });
-      applyUpdate({ ...updated, onboardingCompleted: false });
+      applyUpdate({
+        ...updated,
+        onboardingCompleted: Boolean(updated?.onboardingCompleted ?? profile?.onboarding_completed),
+      });
       setStep(nextStep);
       setMaxReachableStep((prev) => Math.max(prev, nextStep));
     } catch (err) {
@@ -192,93 +217,145 @@ export default function OnboardingPage() {
     }
   };
 
-  const handleGoDashboard = async () => {
+  const handleGoFindLeads = async () => {
     applyUpdate({ onboardingCompleted: true, onboardingStep: 4 });
-    navigate("/dashboard", { replace: true });
+    navigate("/find-leads", { replace: true });
   };
 
-  const handleGoLeads = async () => {
-    applyUpdate({ onboardingCompleted: true, onboardingStep: 4 });
-    navigate("/leads", { replace: true });
+  const handleOpenEditStep = (targetStep = 1) => {
+    setCompletedView(false);
+    setMaxReachableStep(4);
+    setStep(Math.max(1, Math.min(Number(targetStep) || 1, 4)));
+    setEditingSetup(true);
   };
+
+  const showOverview = initialized && onboardingCompleted && !editingSetup && !completedView;
 
   return (
     <div className="min-h-svh w-full bg-gradient-to-b from-primary/5 via-background to-accent/30 text-foreground">
       <main className="flex min-h-svh w-full flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:px-12">
-        {!completedView && (
-          <div className="space-y-5 text-center">
-            <div className="space-y-1">
-              <p className="text-xs font-semibold uppercase tracking-widest text-primary">
-                NOVA AI Onboarding
-              </p>
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                Build Your Autonomous Sales Engine
-              </h1>
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => navigate("/dashboard")}
+            className="rounded-full gap-1.5"
+          >
+            <ArrowLeft className="size-4" />
+            Back to Dashboard
+          </Button>
+          {onboardingCompleted && editingSetup && !completedView && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setEditingSetup(false)}
+              className="rounded-full text-xs"
+            >
+              Back to Overview
+            </Button>
+          )}
+        </div>
+
+        {!initialized ? (
+          <div className="flex flex-1 items-center justify-center py-24">
+            <div className="flex flex-col items-center gap-3 text-center">
+              <Loader2 className="size-7 animate-spin text-primary" />
+              <p className="text-sm text-muted-foreground">Loading your Sellbird workspace...</p>
             </div>
-            <StepProgress
-              currentStep={step}
-              maxReachableStep={maxReachableStep}
-              onStepSelect={(selected) => setStep(selected)}
-            />
           </div>
-        )}
-
-        {apiError && (
-          <div className="w-full rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            {apiError}
-          </div>
-        )}
-
-        {completedView ? (
-          <SetupSuccess onGoDashboard={handleGoDashboard} onGoLeads={handleGoLeads} />
+        ) : showOverview ? (
+          <SellbirdOverview
+            companyInfo={companyInfo}
+            icpConfig={icpConfig}
+            signalsConfig={signalsConfig}
+            outreachConfig={outreachConfig}
+            onEditStep={handleOpenEditStep}
+            onGoFindLeads={handleGoFindLeads}
+          />
         ) : (
-          <OnboardingCard>
-            {step === 1 && (
-              <CompanyProductStep
-                data={companyInfo}
-                onChange={setCompanyInfo}
-                onAnalyzeWebsite={handleAnalyzeWebsite}
-                analyzing={analyzing}
-                saving={saving}
-                onNext={() => handleSaveStep(1, { company_info: companyInfo }, 2)}
-              />
+          <>
+            {!completedView && (
+              <div className="space-y-5 text-center">
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+                    Sellbird · Autonomous Sales Engine
+                  </p>
+                  <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                    Build Your Autonomous Sales Engine
+                  </h1>
+                </div>
+                <StepProgress
+                  currentStep={step}
+                  maxReachableStep={maxReachableStep}
+                  onStepSelect={(selected) => setStep(selected)}
+                />
+              </div>
             )}
 
-            {step === 2 && (
-              <IdealCustomerStep
-                data={icpConfig}
-                onChange={setIcpConfig}
-                saving={saving}
-                onBack={() => setStep(1)}
-                onNext={() => handleSaveStep(2, { icp_config: icpConfig }, 3)}
-              />
+            {apiError && (
+              <div className="w-full rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                {apiError}
+              </div>
             )}
 
-            {step === 3 && (
-              <BuyingSignalsStep
-                data={signalsConfig}
-                onChange={setSignalsConfig}
-                discoveryProviders={discoveryProviders}
-                saving={saving}
-                onBack={() => setStep(2)}
-                onNext={() => handleSaveStep(3, { signals_contact_config: signalsConfig }, 4)}
-              />
-            )}
+            {completedView ? (
+              <SetupSuccess onGoFindLeads={handleGoFindLeads} />
+            ) : (
+              <div className="grid w-full grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,calc(45%_-_70px))] xl:grid-cols-[minmax(0,1fr)_minmax(0,calc(50%_-_70px))]">
+                <OnboardingCard>
+                  {step === 1 && (
+                    <CompanyProductStep
+                      data={companyInfo}
+                      onChange={setCompanyInfo}
+                      onAnalyzeWebsite={handleAnalyzeWebsite}
+                      analyzing={analyzing}
+                      saving={saving}
+                      onNext={() => handleSaveStep(1, { company_info: companyInfo }, 2)}
+                    />
+                  )}
 
-            {step === 4 && (
-              <OutreachConfigurationStep
-                companyInfo={companyInfo}
-                icpConfig={icpConfig}
-                signalsConfig={signalsConfig}
-                data={outreachConfig}
-                onChange={setOutreachConfig}
-                readiness={channelReadiness}
-                saving={saving}
-                onBack={() => setStep(3)}
-                onComplete={handleComplete}
-              />
+                  {step === 2 && (
+                    <IdealCustomerStep
+                      data={icpConfig}
+                      onChange={setIcpConfig}
+                      saving={saving}
+                      onBack={() => setStep(1)}
+                      onNext={() => handleSaveStep(2, { icp_config: icpConfig }, 3)}
+                    />
+                  )}
+
+                  {step === 3 && (
+                    <BuyingSignalsStep
+                      data={signalsConfig}
+                      onChange={setSignalsConfig}
+                      discoveryProviders={discoveryProviders}
+                      saving={saving}
+                      onBack={() => setStep(2)}
+                      onNext={() => handleSaveStep(3, { signals_contact_config: signalsConfig }, 4)}
+                    />
+                  )}
+
+                  {step === 4 && (
+                    <OutreachConfigurationStep
+                      companyInfo={companyInfo}
+                      icpConfig={icpConfig}
+                      signalsConfig={signalsConfig}
+                      data={outreachConfig}
+                      onChange={setOutreachConfig}
+                      readiness={channelReadiness}
+                      saving={saving}
+                      onBack={() => setStep(3)}
+                      onComplete={handleComplete}
+                    />
+                  )}
+                </OnboardingCard>
+
+                <StepGuidancePanel step={step} />
+              </div>
             )}
-          </OnboardingCard>
+          </>
         )}
       </main>
     </div>

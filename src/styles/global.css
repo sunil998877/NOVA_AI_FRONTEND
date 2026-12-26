@@ -430,3 +430,21 @@
   width: 0 !important;
   height: 0 !important;
 }
+
+.rounded-textarea-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.rounded-textarea-scroll::-webkit-scrollbar-track {
+  margin: 8px 0;
+  background: transparent;
+}
+
+.rounded-textarea-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4);
+  border-radius: 9999px;
+}
+
+.rounded-textarea-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
+}

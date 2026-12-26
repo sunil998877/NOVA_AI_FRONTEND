@@ -30,6 +30,7 @@ import {
   BookOpen,
   ClipboardCheck,
   Radar,
+  Sparkles,
 } from "lucide-react";
 import {
   Sidebar,
@@ -64,7 +65,7 @@ import { cn } from "../lib/utils";
 const navGroups = [
   {
     id: "overview",
-    label: "OVERVIEW",
+    label: "DASHBOARD",
     icon: PanelsTopLeft,
     items: [
       { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -101,6 +102,14 @@ const navGroups = [
       { path: "/ase/compliance", label: "Compliance & DNC", icon: ShieldCheck, adminOnly: true },
       { path: "/ase/playbook", label: "Sales Playbook", icon: BookOpen, adminOnly: true },
       { path: "/ase/settings", label: "ASE Settings", icon: Settings, adminOnly: true },
+    ],
+  },
+  {
+    id: "sellbird",
+    label: "SELLBIRD",
+    icon: Sparkles,
+    items: [
+      { path: "/sellbird", label: "Sellbird", icon: Sparkles },
     ],
   },
   {
@@ -194,6 +203,7 @@ function AppSidebar(props) {
     return {
       overview: true,
       lead_management: true,
+      sellbird: true,
       meetings: true,
       ai_prospecting: true,
       sales_engine: true,
@@ -408,23 +418,13 @@ function AppSidebar(props) {
                         onClick={() => navigate(item.path)}
                         aria-current={isActive ? "page" : undefined}
                         className={cn(
-                          "flex w-[calc(100%-1rem)] text-left items-center justify-between mx-2 px-3 py-2 text-[13.5px] transition-all rounded-xl cursor-pointer",
+                          "flex w-[calc(100%-1rem)] text-left items-center justify-between mx-2 pl-7 pr-3 py-2 text-[13.5px] transition-all rounded-xl cursor-pointer",
                           isActive
                             ? "bg-[#faeee9] dark:bg-orange-950/40 text-[#9a3412] dark:text-[#ff9270] font-semibold shadow-none"
                             : "text-sidebar-foreground/80 hover:text-foreground hover:bg-muted/40 font-normal"
                         )}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {item.icon && (
-                            <item.icon
-                              className={cn(
-                                "size-4 shrink-0 transition-colors",
-                                isActive
-                                  ? "text-[#9a3412] dark:text-[#ff9270]"
-                                  : "text-sidebar-foreground/75"
-                              )}
-                            />
-                          )}
+                        <div className="flex items-center min-w-0">
                           <span className="truncate">{item.label}</span>
                         </div>
                         {item.path === "/ase/approvals" && pendingCounts.approvals > 0 && (

@@ -9,7 +9,7 @@ import { applyTheme, getTheme } from "./lib/theme";
 import LoadingScreen from "./components/LoadingScreen";
 import TopProgressBar from "./components/TopProgressBar";
 import { collabApi } from "./lib/api";
-import { RequireOnboardingComplete, RequireOnboardingIncomplete } from "./routes/ProtectedRoutes";
+import { RequireOnboardingComplete } from "./routes/ProtectedRoutes";
 
 const Landing = lazy(() => import("./pages/Landing"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -137,12 +137,11 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/update-password" element={<UpdatePassword />} />
         <Route path="/collab/:token" element={<CreatorCollabPortal />} />
-        <Route element={<RequireOnboardingIncomplete />}>
-          <Route path="/onboarding" element={<OnboardingPage />} />
-        </Route>
         <Route element={<RequireAuthBare />}>
           <Route path="/chat" element={<Chat />} />
           <Route path="/chat/:id" element={<Chat />} />
+          <Route path="/sellbird" element={<OnboardingPage />} />
+          <Route path="/onboarding" element={<Navigate to="/sellbird" replace />} />
         </Route>
         <Route element={<RequireAuth />}>
           <Route path="/dashboard" element={<Dashboard />} />

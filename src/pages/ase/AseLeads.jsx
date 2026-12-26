@@ -24,6 +24,7 @@ import { aseService } from "../../services/ase.service";
 import { AutonomousCallButton } from "../../components/ase/AutonomousCallButton";
 import { ENROLLMENT_META, formatDue, humanize } from "../../lib/cadence";
 import SegmentedPagination from "../../components/ui/pagination";
+import LeadSourceBadge from "../../components/leads/LeadSourceBadge";
 
 const HEALTH_COLORS = {
   GREEN: "bg-emerald-500",
@@ -121,12 +122,12 @@ function EmailOpenBadge({ lead }) {
   if (opened) {
     const openedLabel = lead?.email_opened_at
       ? new Date(lead.email_opened_at).toLocaleString("en-IN", {
-          timeZone: "Asia/Kolkata",
-          day: "2-digit",
-          month: "short",
-          hour: "2-digit",
-          minute: "2-digit",
-        })
+        timeZone: "Asia/Kolkata",
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
       : "";
     return (
       <span
@@ -163,6 +164,7 @@ function LeadCard({ lead, selected, onToggle }) {
           <div className="mt-2 truncate text-sm font-medium">{lead.company || "—"}</div>
           <div className="truncate text-xs text-muted-foreground">{lead.industry || lead.location || "—"}</div>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <LeadSourceBadge lead={lead} />
             <StatusPill status={lead.status} />
             <EmailOpenBadge lead={lead} />
             <NbaLine nba={nba} />
@@ -425,6 +427,7 @@ export default function AseLeads() {
                   </TableHead>
                   <TableHead className="min-w-[200px] whitespace-nowrap px-3">Lead</TableHead>
                   <TableHead className="min-w-[180px] whitespace-nowrap px-3">Company & Industry</TableHead>
+                  <TableHead className="whitespace-nowrap px-3">Source</TableHead>
                   <TableHead className="whitespace-nowrap px-3">Priority</TableHead>
                   <TableHead className="whitespace-nowrap px-3">Lifecycle State</TableHead>
                   <TableHead className="whitespace-nowrap px-3">Email Open</TableHead>
@@ -437,13 +440,13 @@ export default function AseLeads() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={10} className="py-10 text-center text-muted-foreground">
+                    <TableCell colSpan={11} className="py-10 text-center text-muted-foreground">
                       Loading Lead Store...
                     </TableCell>
                   </TableRow>
                 ) : leads.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={10} className="py-12 text-center text-muted-foreground">
+                    <TableCell colSpan={11} className="py-12 text-center text-muted-foreground">
                       No leads match your search criteria.
                     </TableCell>
                   </TableRow>
@@ -463,6 +466,9 @@ export default function AseLeads() {
                         <TableCell className="max-w-[220px] px-3 py-3">
                           <div className="truncate text-sm font-medium">{lead.company || "—"}</div>
                           <div className="truncate text-xs text-muted-foreground">{lead.industry || lead.location || "—"}</div>
+                        </TableCell>
+                        <TableCell className="px-3 py-3">
+                          <LeadSourceBadge lead={lead} />
                         </TableCell>
                         <TableCell className="px-3 py-3">
                           <Badge variant="outline" className="font-mono text-xs">

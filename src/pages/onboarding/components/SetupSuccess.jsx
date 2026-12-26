@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import OnboardingCard from "./OnboardingCard";
 
-export default function SetupSuccess({ onGoDashboard, onGoLeads }) {
+export default function SetupSuccess({ onGoFindLeads }) {
   return (
     <OnboardingCard>
       <div className="flex flex-col items-center py-6 text-center animate-in fade-in-50 zoom-in-95 duration-300">
@@ -22,13 +22,8 @@ export default function SetupSuccess({ onGoDashboard, onGoLeads }) {
           NOVA is discovering matching companies in the background, enriching contacts, and automatically importing qualified leads into Lead Management & ASE.
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-          {onGoLeads && (
-            <Button size="lg" variant="outline" className="rounded-full px-6" onClick={onGoLeads}>
-              View Lead Operations
-            </Button>
-          )}
-          <Button size="lg" className="rounded-full px-8 shadow-md shadow-primary/20" onClick={onGoDashboard}>
-            Go to Dashboard
+          <Button size="lg" className="rounded-full px-8 shadow-md shadow-primary/20" onClick={onGoFindLeads}>
+            Go to Find Leads
             <ArrowRight className="ml-2 size-4" />
           </Button>
         </div>
