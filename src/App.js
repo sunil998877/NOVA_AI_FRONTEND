@@ -144,7 +144,8 @@ function App() {
           <Route path="/onboarding" element={<Navigate to="/sellbird" replace />} />
         </Route>
         <Route element={<RequireAuth />}>
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard" element={<Dashboard mode="ase" />} />
+          <Route path="/dashboard/sellbird" element={<Dashboard mode="sellbird" />} />
           <Route path="/dashboard-view" element={<DashboardView />} />
           <Route path="/campaigns" element={<Campaigns />} />
           <Route path="/campaign-analytics" element={<CampaignAnalytics />} />

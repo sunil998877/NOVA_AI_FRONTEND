@@ -41,7 +41,7 @@ const defaultDashboardMetrics = {
   conversionRate: "0%",
 };
 
-export default function AseDashboard({ compact = false }) {
+export default function AseDashboard({ compact = false, sourceGroup = "all", afterTopCards = null }) {
   const [metrics, setMetrics] = useState(defaultDashboardMetrics);
   const [callbacks, setCallbacks] = useState([]);
   const [leads, setLeads] = useState([]);
@@ -54,10 +54,12 @@ export default function AseDashboard({ compact = false }) {
     async function loadData() {
       setRefreshing(true);
       try {
+        const statsParams = sourceGroup && sourceGroup !== "all" ? { sourceGroup } : {};
+        const leadsParams = { limit: 50, ...(sourceGroup && sourceGroup !== "all" ? { sourceGroup } : {}) };
         const [m, cb, l] = await Promise.all([
-          withTimeout(aseService.getDashboardMetrics().catch(() => null), 4000, null),
+          withTimeout(aseService.getDashboardMetrics(statsParams).catch(() => null), 4000, null),
           withTimeout(aseService.getCallbacks({ overdue: true }).catch(() => ({ items: [] })), 3000, { items: [] }),
-          withTimeout(aseService.getLeads({ limit: 50 }).catch(() => ({ items: [] })), 3500, { items: [] }),
+          withTimeout(aseService.getLeads(leadsParams).catch(() => ({ items: [] })), 3500, { items: [] }),
         ]);
 
         if (!isMounted) return;
@@ -114,7 +116,7 @@ export default function AseDashboard({ compact = false }) {
         socket.off("email_personalization_completed", onQueueEvent);
       }
     };
-  }, []);
+  }, [sourceGroup]);
 
   const pipelineStages = [
     { label: "New", count: metrics.newLeads, color: "bg-blue-500" },
@@ -131,7 +133,7 @@ export default function AseDashboard({ compact = false }) {
       {!compact && (<div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-3xl font-bold tracking-tight">Sales Operations Overview</h1>
+            <h1 className="text-3xl font-bold tracking-tight">Sales Operations Dashboard</h1>
             <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-700 border-emerald-300">
               Autonomous Engine 24/7
             </Badge>
@@ -212,6 +214,7 @@ export default function AseDashboard({ compact = false }) {
           </CardContent>
         </Card>
       </div>
+      {afterTopCards}
       {!compact && (
         <Card>
           <CardHeader>

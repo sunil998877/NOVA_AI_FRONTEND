@@ -68,8 +68,8 @@ const navGroups = [
     label: "DASHBOARD",
     icon: PanelsTopLeft,
     items: [
-      { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { path: "/dashboard-view", label: "Dashboard View", icon: PanelsTopLeft },
+      { path: "/dashboard", label: "Sales Operations", icon: LayoutDashboard },
+      { path: "/dashboard/sellbird", label: "Sellbird", icon: Radar },
     ],
   },
   {
@@ -187,7 +187,7 @@ function AppSidebar(props) {
       return (
         location.pathname === path ||
         (path === "/chat" && location.pathname.startsWith("/chat")) ||
-        (path === "/dashboard" && location.pathname === "/") ||
+        (path === "/dashboard" && (location.pathname === "/" || location.pathname === "/dashboard")) ||
         (path === "/message-crafting" && location.pathname === "/message-crafter") ||
         (path === "/ase/leads" && location.pathname.startsWith("/ase/leads/"))
       );

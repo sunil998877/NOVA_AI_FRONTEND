@@ -1,8 +1,8 @@
 import { leadApi, callbackApi, suppressionApi, playbookApi, aseOperatingApi } from "../lib/api";
 
 export const aseService = {
-  async getDashboardMetrics() {
-    const res = await leadApi.stats();
+  async getDashboardMetrics(params = {}) {
+    const res = await leadApi.stats(params);
     if (res?.data?.total === undefined) {
       throw new Error("Dashboard metrics unavailable");
     }

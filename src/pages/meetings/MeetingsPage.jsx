@@ -29,14 +29,15 @@ import {
   getMeetingJoinLink,
   MEETING_STATUS_LABELS,
   MEETING_STATUS_STYLES,
+  normalizeMeetingStatus,
 } from "./meetingHelpers";
 
 const TABS = [
   { id: "ALL", label: "All Meetings" },
-  { id: "BOOKED", label: "Booked" },
+  { id: "MEETING_BOOKED", label: "Booked" },
   { id: "PENDING", label: "Pending" },
   { id: "BOOKING_FAILED", label: "Failed" },
-  { id: "CANCELLED", label: "Cancelled" },
+  { id: "MEETING_CANCELLED", label: "Cancelled" },
 ];
 
 export default function MeetingsPage() {
@@ -67,10 +68,10 @@ export default function MeetingsPage() {
   const counts = useMemo(() => {
     const out = { total: meetings.length, booked: 0, pending: 0, failed: 0, cancelled: 0 };
     for (const m of meetings) {
-      const st = String(m.status || "").toUpperCase();
-      if (st === "BOOKED") out.booked += 1;
+      const st = normalizeMeetingStatus(m.status);
+      if (st === "MEETING_BOOKED") out.booked += 1;
       else if (st === "BOOKING_FAILED") out.failed += 1;
-      else if (st === "CANCELLED") out.cancelled += 1;
+      else if (st === "MEETING_CANCELLED") out.cancelled += 1;
       else out.pending += 1;
     }
     return out;
@@ -79,11 +80,11 @@ export default function MeetingsPage() {
   const filtered = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return meetings.filter((m) => {
-      const st = String(m.status || "").toUpperCase();
-      if (activeTab === "BOOKED" && st !== "BOOKED") return false;
-      if (activeTab === "PENDING" && ["BOOKED", "BOOKING_FAILED", "CANCELLED"].includes(st)) return false;
+      const st = normalizeMeetingStatus(m.status);
+      if (activeTab === "MEETING_BOOKED" && st !== "MEETING_BOOKED") return false;
+      if (activeTab === "PENDING" && ["MEETING_BOOKED", "BOOKING_FAILED", "MEETING_CANCELLED"].includes(st)) return false;
       if (activeTab === "BOOKING_FAILED" && st !== "BOOKING_FAILED") return false;
-      if (activeTab === "CANCELLED" && st !== "CANCELLED") return false;
+      if (activeTab === "MEETING_CANCELLED" && st !== "MEETING_CANCELLED") return false;
       if (!q) return true;
       const haystack = [
         m.title,
@@ -173,9 +174,9 @@ export default function MeetingsPage() {
         <Card
           role="button"
           tabIndex={0}
-          onClick={() => setActiveTab("BOOKED")}
-          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab("BOOKED"); } }}
-          className={`cursor-pointer transition-colors hover:border-emerald-400/70 ${activeTab === "BOOKED" ? "border-emerald-500 ring-1 ring-emerald-500/20" : "border-border"}`}
+          onClick={() => setActiveTab("MEETING_BOOKED")}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab("MEETING_BOOKED"); } }}
+          className={`cursor-pointer transition-colors hover:border-emerald-400/70 ${activeTab === "MEETING_BOOKED" ? "border-emerald-500 ring-1 ring-emerald-500/20" : "border-border"}`}
         >
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center justify-between text-sm font-medium text-muted-foreground">
@@ -282,13 +283,14 @@ export default function MeetingsPage() {
                   </TableRow>
                 ) : (
                   filtered.map((m) => {
-                    const st = String(m.status || "REQUESTED").toUpperCase();
-                    const style = MEETING_STATUS_STYLES[st] || MEETING_STATUS_STYLES.REQUESTED;
+                    const st = normalizeMeetingStatus(m.status);
+                    const style = MEETING_STATUS_STYLES[st] || MEETING_STATUS_STYLES.MEETING_REQUESTED;
                     const label = MEETING_STATUS_LABELS[st] || st;
                     const join = getMeetingJoinLink(m);
                     const calLink = m.calendar_event_link || m.confirmation?.htmlLink || null;
-                    const canBook = ["MEETING_PENDING", "REQUESTED", "BOOKING_FAILED"].includes(st);
-                    const canCancel = st !== "CANCELLED";
+                    const canBook =
+                      ["MEETING_PENDING", "BOOKING_FAILED"].includes(st) && Boolean(m.preferred_start);
+                    const canCancel = st !== "MEETING_CANCELLED";
                     const timeVal = m.start_at || m.preferred_start;
 
                     return (
