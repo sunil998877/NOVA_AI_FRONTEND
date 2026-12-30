@@ -495,7 +495,7 @@ export default function AseCalls() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-border/60 pb-5 min-w-0">
         <div className="min-w-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-500/20 shrink-0">
+            <div className="p-2.5 rounded-2xl bg-gradient-to-br from-accent to-accent/75 text-accent-foreground shadow-md shadow-primary/20 shrink-0">
               <PhoneCall className="w-6 h-6" />
             </div>
             <div className="min-w-0">
@@ -523,7 +523,7 @@ export default function AseCalls() {
             disabled={refreshing || loading}
             className="gap-1.5 shadow-none hover:bg-muted font-medium text-xs sm:text-sm"
           >
-            <RotateCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin text-violet-600" : ""}`} />
+            <RotateCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin text-primary" : ""}`} />
             Refresh Data
           </Button>
 
@@ -532,16 +532,16 @@ export default function AseCalls() {
             size="sm"
             onClick={handleRunSchedulerCycle}
             disabled={autoRunning}
-            className="gap-1.5 border-violet-200 text-violet-700 bg-violet-50/50 hover:bg-violet-100 dark:border-violet-800 dark:text-violet-300 dark:bg-violet-950/30 shadow-none font-medium text-xs sm:text-sm"
+            className="gap-1.5 border-border text-primary bg-accent/20 hover:bg-accent/40 dark:border-violet-800 dark:text-violet-300 dark:bg-violet-950/30 shadow-none font-medium text-xs sm:text-sm"
           >
-            <Zap className={`w-3.5 h-3.5 ${autoRunning ? "animate-spin text-violet-600" : ""}`} />
+            <Zap className={`w-3.5 h-3.5 ${autoRunning ? "animate-spin text-primary" : ""}`} />
             Run ASE Auto-Cycle
           </Button>
 
           <Button
             size="sm"
             onClick={() => setActiveTab("dialer")}
-            className="bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white gap-2 shadow-sm font-medium px-3.5 text-xs sm:text-sm"
+            className="bg-gradient-to-r from-accent to-accent/75 hover:from-accent/80 hover:to-accent/60 text-accent-foreground gap-2 shadow-sm font-medium px-3.5 text-xs sm:text-sm"
           >
             <Phone className="w-3.5 h-3.5" />
             Open Dialer
@@ -550,18 +550,18 @@ export default function AseCalls() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full min-w-0">
-        <Card className="border border-border/80 shadow-sm rounded-xl overflow-hidden relative group hover:border-violet-500/40 transition-all min-w-0">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-cyan-500"></div>
+        <Card className="border border-border/80 shadow-sm rounded-xl overflow-hidden relative group hover:border-primary/40 transition-all min-w-0">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary to-primary/70"></div>
           <CardContent className="p-4 sm:p-5 flex items-center justify-between gap-3">
             <div className="space-y-1 min-w-0 flex-1">
               <p className="text-[11px] font-semibold tracking-wider uppercase text-muted-foreground truncate">Total Outbound Placed</p>
               <h3 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight truncate">{historyData.stats.totalCalls}</h3>
               <p className="text-xs text-muted-foreground flex items-center gap-1 truncate">
-                <Radio className="w-3 h-3 text-blue-500 shrink-0" />
+                <Radio className="w-3 h-3 text-primary shrink-0" />
                 <span className="truncate">Live network telemetry</span>
               </p>
             </div>
-            <div className="p-3 rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 shrink-0">
+            <div className="p-3 rounded-2xl bg-accent/40 text-primary dark:bg-blue-950/50 dark:text-blue-400 shrink-0">
               <PhoneOutgoing className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
           </CardContent>
@@ -605,14 +605,14 @@ export default function AseCalls() {
           </CardContent>
         </Card>
 
-        <Card className="border border-border/80 shadow-sm rounded-xl overflow-hidden relative group hover:border-violet-500/40 transition-all bg-gradient-to-br from-violet-500/[0.03] to-transparent min-w-0">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-violet-600 to-indigo-600"></div>
+        <Card className="border border-border/80 shadow-sm rounded-xl overflow-hidden relative group hover:border-primary/40 transition-all bg-gradient-to-br from-accent/[0.03] to-transparent min-w-0">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-accent to-accent/70"></div>
           <CardContent className="p-4 sm:p-5 flex items-center justify-between gap-3">
             <div className="space-y-1 min-w-0 flex-1">
-              <p className="text-[11px] font-semibold tracking-wider uppercase text-violet-700 dark:text-violet-300 truncate">
+              <p className="text-[11px] font-semibold tracking-wider uppercase text-primary dark:text-violet-300 truncate">
                 Plivo Balance & Line
               </p>
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-violet-700 dark:text-violet-300 tracking-tight truncate">
+              <h3 className="text-2xl sm:text-3xl font-extrabold text-primary dark:text-violet-300 tracking-tight truncate">
                 Connected
               </h3>
               <p className="text-xs font-medium text-muted-foreground flex items-center gap-1 truncate">
@@ -620,7 +620,7 @@ export default function AseCalls() {
                 <span className="truncate">Verified carrier line</span>
               </p>
             </div>
-            <div className="p-3 rounded-2xl bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300 shrink-0">
+            <div className="p-3 rounded-2xl bg-accent/40 text-primary dark:bg-violet-950/60 dark:text-violet-300 shrink-0">
               <DollarSign className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
           </CardContent>
@@ -632,13 +632,13 @@ export default function AseCalls() {
           onClick={() => setActiveTab("history")}
           className={`pb-3.5 px-4 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap shrink-0 ${
             activeTab === "history"
-              ? "border-violet-600 text-violet-600 dark:text-violet-400"
+              ? "border-primary text-primary dark:text-violet-400"
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
           <Clock className="w-4 h-4" />
           Call History & CDRs
-          <span className="text-xs px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300 font-bold">
+          <span className="text-xs px-2 py-0.5 rounded-full bg-accent/40 text-primary dark:bg-violet-950 dark:text-violet-300 font-bold">
             {filteredCalls.length}
           </span>
         </button>
@@ -647,7 +647,7 @@ export default function AseCalls() {
           onClick={() => setActiveTab("dialer")}
           className={`pb-3.5 px-4 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap shrink-0 ${
             activeTab === "dialer"
-              ? "border-violet-600 text-violet-600 dark:text-violet-400"
+              ? "border-primary text-primary dark:text-violet-400"
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -659,7 +659,7 @@ export default function AseCalls() {
           onClick={() => setActiveTab("autonomous")}
           className={`pb-3.5 px-4 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap shrink-0 ${
             activeTab === "autonomous"
-              ? "border-violet-600 text-violet-600 dark:text-violet-400"
+              ? "border-primary text-primary dark:text-violet-400"
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -728,7 +728,7 @@ export default function AseCalls() {
                   {loading ? (
                     <tr>
                       <td colSpan={8} className="px-5 py-16 text-center text-muted-foreground">
-                        <RotateCw className="w-7 h-7 animate-spin mx-auto mb-3 text-violet-600" />
+                        <RotateCw className="w-7 h-7 animate-spin mx-auto mb-3 text-primary" />
                         <p className="font-medium text-foreground">Synchronizing live records from Plivo & Database...</p>
                         <p className="text-xs text-muted-foreground mt-1">Cross-referencing phone numbers with leads</p>
                       </td>
@@ -756,7 +756,7 @@ export default function AseCalls() {
                               <Link
                                 to={`/ase/leads/${call.leadId}`}
                                 onClick={(e) => e.stopPropagation()}
-                                className="text-violet-600 dark:text-violet-400 hover:underline inline-flex items-center gap-1.5 font-bold text-sm"
+                                className="text-primary dark:text-violet-400 hover:underline inline-flex items-center gap-1.5 font-bold text-sm"
                               >
                                 {call.leadName || `Lead #${call.leadId}`}
                                 <ExternalLink className="w-3.5 h-3.5 opacity-60" />
@@ -782,8 +782,8 @@ export default function AseCalls() {
 
                         <td className="px-4 py-4 whitespace-nowrap">
                           {call.isAutonomous ? (
-                            <Badge className="bg-violet-50 text-violet-700 border border-violet-200/90 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800/60 inline-flex items-center gap-1.5 text-xs px-2.5 py-1 font-semibold rounded-md shadow-none">
-                              <Bot className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
+                            <Badge className="bg-accent/20 text-primary border border-border/90 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800/60 inline-flex items-center gap-1.5 text-xs px-2.5 py-1 font-semibold rounded-md shadow-none">
+                              <Bot className="w-3.5 h-3.5 text-primary dark:text-violet-400" />
                               Autonomous AI
                             </Badge>
                           ) : (
@@ -816,7 +816,7 @@ export default function AseCalls() {
                             <div>{renderDispositionBadge(call.disposition)}</div>
                             {call.carrier && (
                               <div className="text-[11px] text-muted-foreground font-mono flex items-center gap-1">
-                                <Radio className="w-3 h-3 text-violet-500" />
+                                <Radio className="w-3 h-3 text-primary" />
                                 {call.carrier}
                               </div>
                             )}
@@ -867,7 +867,7 @@ export default function AseCalls() {
                                 if (call.leadId) setSelectedLeadId(String(call.leadId));
                                 setActiveTab("dialer");
                               }}
-                              className="h-8 text-xs font-medium px-2.5 hover:bg-violet-50 hover:text-violet-700 dark:hover:bg-violet-950/40 dark:hover:text-violet-300 border-border shadow-none"
+                              className="h-8 text-xs font-medium px-2.5 hover:bg-accent/20 hover:text-primary dark:hover:bg-violet-950/40 dark:hover:text-violet-300 border-border shadow-none"
                             >
                               <PhoneCall className="w-3.5 h-3.5 mr-1 text-muted-foreground" />
                               Redial
@@ -890,7 +890,7 @@ export default function AseCalls() {
             <Card className="border border-border/80 shadow-sm rounded-xl overflow-hidden min-w-0">
               <CardHeader className="border-b border-border/60 pb-4">
                 <CardTitle className="text-lg flex items-center gap-2">
-                  <Phone className="w-5 h-5 text-violet-600" />
+                  <Phone className="w-5 h-5 text-primary" />
                   Outbound Direct Telephony
                 </CardTitle>
                 <CardDescription>
@@ -998,7 +998,7 @@ export default function AseCalls() {
                     <Button
                       type="submit"
                       disabled={callingState || !customPhone.trim()}
-                      className="w-full sm:w-auto bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white gap-2 px-8 h-11 font-semibold shadow-sm"
+                      className="w-full sm:w-auto bg-gradient-to-r from-accent to-accent/75 hover:from-accent/80 hover:to-accent/60 text-accent-foreground gap-2 px-8 h-11 font-semibold shadow-sm"
                     >
                       <PhoneCall className={`w-4 h-4 ${callingState ? "animate-pulse" : ""}`} />
                       {callingState ? "Placing Plivo Call..." : "Call Number Now"}
@@ -1014,7 +1014,7 @@ export default function AseCalls() {
               <CardHeader className="border-b border-border/60 pb-3">
                 <CardTitle className="text-base flex items-center justify-between">
                   <span className="flex items-center gap-2">
-                    <Hash className="w-4 h-4 text-violet-600" />
+                    <Hash className="w-4 h-4 text-primary" />
                     Interactive DTMF Dialpad
                   </span>
                   <button
@@ -1035,13 +1035,13 @@ export default function AseCalls() {
                       key={item.key}
                       type="button"
                       onClick={() => handleDialpadPress(item.key)}
-                      className="h-14 rounded-xl border border-border/80 bg-background hover:bg-violet-50 hover:border-violet-300 dark:hover:bg-violet-950/40 dark:hover:border-violet-800 transition-all flex flex-col items-center justify-center group active:scale-95"
+                      className="h-14 rounded-xl border border-border/80 bg-background hover:bg-accent/20 hover:border-primary/30 dark:hover:bg-violet-950/40 dark:hover:border-violet-800 transition-all flex flex-col items-center justify-center group active:scale-95"
                     >
-                      <span className="text-xl font-bold text-foreground group-hover:text-violet-600">
+                      <span className="text-xl font-bold text-foreground group-hover:text-primary">
                         {item.key}
                       </span>
                       {item.sub && (
-                        <span className="text-[10px] font-semibold tracking-widest text-muted-foreground -mt-1 group-hover:text-violet-500">
+                        <span className="text-[10px] font-semibold tracking-widest text-muted-foreground -mt-1 group-hover:text-primary">
                           {item.sub}
                         </span>
                       )}
@@ -1051,10 +1051,10 @@ export default function AseCalls() {
               </CardContent>
             </Card>
 
-            <Card className="border border-border/80 shadow-sm rounded-xl bg-gradient-to-br from-violet-500/[0.02] to-transparent">
+            <Card className="border border-border/80 shadow-sm rounded-xl bg-gradient-to-br from-accent/[0.02] to-transparent">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-violet-600" />
+                  <Sparkles className="w-4 h-4 text-primary" />
                   Telephony Carrier Diagnostics
                 </CardTitle>
                 <CardDescription>Live Plivo API connectivity & active credentials</CardDescription>
@@ -1091,7 +1091,7 @@ export default function AseCalls() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                       <CardTitle className="text-lg flex items-center gap-2">
-                        <Bot className="w-5 h-5 text-violet-600" />
+                        <Bot className="w-5 h-5 text-primary" />
                         Autonomous Voice Calling Pipeline
                       </CardTitle>
                       <CardDescription>
@@ -1102,7 +1102,7 @@ export default function AseCalls() {
                       size="sm"
                       onClick={handleRunSchedulerCycle}
                       disabled={autoRunning}
-                      className="bg-violet-600 hover:bg-violet-700 text-white gap-2 font-medium shadow-sm"
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground gap-2 font-medium shadow-sm"
                     >
                       <Play className="w-3.5 h-3.5" />
                       Dispatch All Due Calls
@@ -1125,7 +1125,7 @@ export default function AseCalls() {
                         {(historyData.scheduledCalls || []).length === 0 ? (
                           <tr>
                             <td colSpan={5} className="px-5 py-14 text-center text-muted-foreground">
-                              <Bot className="w-9 h-9 mx-auto mb-2 opacity-30 text-violet-600" />
+                              <Bot className="w-9 h-9 mx-auto mb-2 opacity-30 text-primary" />
                               <p className="font-semibold text-foreground">No leads in the immediate voice queue</p>
                               <p className="text-xs text-muted-foreground mt-1">
                                 Queue any prospect using the panel on the right.
@@ -1136,7 +1136,7 @@ export default function AseCalls() {
                           historyData.scheduledCalls.map((lead) => (
                             <tr key={lead.id} className="hover:bg-muted/30 transition-colors">
                               <td className="px-5 py-4 font-medium">
-                                <Link to={`/ase/leads/${lead.id}`} className="text-violet-600 dark:text-violet-400 hover:underline font-bold text-sm">
+                                <Link to={`/ase/leads/${lead.id}`} className="text-primary dark:text-violet-400 hover:underline font-bold text-sm">
                                   {lead.name || lead.email}
                                 </Link>
                                 <div className="text-xs text-muted-foreground font-medium">{lead.company || "No company"}</div>
@@ -1175,7 +1175,7 @@ export default function AseCalls() {
                                 <Button
                                   size="sm"
                                   onClick={() => handleTriggerAutonomousCall(lead.id)}
-                                  className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 font-semibold px-3 shadow-none"
+                                  className="h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 font-semibold px-3 shadow-none"
                                 >
                                   <PhoneCall className="w-3.5 h-3.5" />
                                   Call Now
@@ -1195,7 +1195,7 @@ export default function AseCalls() {
               <Card className="border border-border/80 shadow-sm rounded-xl overflow-hidden min-w-0">
                 <CardHeader className="border-b border-border/60 pb-3">
                   <CardTitle className="text-base flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-violet-600" />
+                    <Zap className="w-4 h-4 text-primary" />
                     Queue Lead for Auto-Calling
                   </CardTitle>
                   <CardDescription>
@@ -1240,7 +1240,7 @@ export default function AseCalls() {
                   <Button
                     onClick={handleQueueAutonomousCall}
                     disabled={!selectedLeadId}
-                    className="w-full bg-violet-600 hover:bg-violet-700 text-white gap-2 h-10 font-semibold shadow-sm"
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground gap-2 h-10 font-semibold shadow-sm"
                   >
                     <Bot className="w-4 h-4" />
                     Enqueue for Autonomous Outreach
@@ -1257,14 +1257,14 @@ export default function AseCalls() {
           <div className="bg-background border border-border/80 shadow-2xl rounded-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]">
             <div className="p-5 border-b border-border/80 flex items-center justify-between bg-muted/30">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-violet-600/10 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400">
+                <div className="p-2.5 rounded-xl bg-accent/30 text-primary dark:bg-violet-500/20 dark:text-violet-400">
                   <PhoneCall className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-foreground flex items-center gap-2">
                     Call Record Inspector
                     {selectedCallDetails.isAutonomous ? (
-                      <Badge className="bg-violet-50 text-violet-700 border-violet-200 text-[11px] shadow-none">
+                      <Badge className="bg-accent/20 text-primary border-border text-[11px] shadow-none">
                         Autonomous AI
                       </Badge>
                     ) : (
@@ -1298,7 +1298,7 @@ export default function AseCalls() {
 
             <div className="p-6 space-y-5 overflow-y-auto">
               {loadingDetails && (
-                <div className="p-3 bg-violet-50 dark:bg-violet-950/30 text-violet-700 dark:text-violet-300 rounded-lg text-xs flex items-center gap-2">
+                <div className="p-3 bg-accent/20 dark:bg-violet-950/30 text-primary dark:text-violet-300 rounded-lg text-xs flex items-center gap-2">
                   <RotateCw className="w-3.5 h-3.5 animate-spin" />
                   Loading authoritative provider records and webhook audit log...
                 </div>
@@ -1431,11 +1431,11 @@ export default function AseCalls() {
                     Synthesized Polly TTS Audio
                   </span>
                 </h5>
-                <div className="p-4 rounded-xl border border-border/80 bg-slate-950 flex items-center justify-center gap-1 h-16">
+                <div className="p-4 rounded-xl border border-border/80 bg-foreground flex items-center justify-center gap-1 h-16">
                   {[24, 40, 16, 50, 65, 30, 80, 45, 90, 70, 35, 60, 85, 40, 75, 55, 30, 95, 60, 40, 20, 50, 35, 15].map((h, i) => (
                     <div
                       key={i}
-                      className="w-1.5 bg-gradient-to-t from-violet-500 to-cyan-400 rounded-full"
+                      className="w-1.5 bg-gradient-to-t from-accent/50 to-accent rounded-full"
                       style={{ height: `${h}%` }}
                     />
                   ))}
@@ -1456,7 +1456,7 @@ export default function AseCalls() {
               {selectedCallDetails.leadId ? (
                 <Link
                   to={`/ase/leads/${selectedCallDetails.leadId}`}
-                  className="text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline inline-flex items-center gap-1"
+                  className="text-xs font-semibold text-primary dark:text-violet-400 hover:underline inline-flex items-center gap-1"
                 >
                   Open Lead in CRM
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1483,7 +1483,7 @@ export default function AseCalls() {
                     setSelectedCallDetails(null);
                     setActiveTab("dialer");
                   }}
-                  className="h-9 text-xs bg-violet-600 hover:bg-violet-700 text-white gap-1.5"
+                  className="h-9 text-xs bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5"
                 >
                   <PhoneCall className="w-3.5 h-3.5" />
                   Redial Callee

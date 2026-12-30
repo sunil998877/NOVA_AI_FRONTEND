@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../../components/dashboardMotion";
 import React, { useEffect, useState } from "react";
 import {
   Phone,
@@ -89,7 +90,7 @@ export default function AseReports() {
             <CardTitle className="text-xs font-semibold text-muted-foreground">Speed to Lead</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{display(loading, report, report?.speedToLeadMinutes, formatMinutes)}</div>
+            <div className="text-2xl font-bold"><AnimatedNumber value={display(loading, report, report?.speedToLeadMinutes, formatMinutes)} /></div>
             <p className="text-[11px] text-muted-foreground mt-1">Created → first email sent or call, not last contact</p>
           </CardContent>
         </Card>
@@ -99,7 +100,7 @@ export default function AseReports() {
             <CardTitle className="text-xs font-semibold text-muted-foreground">Email Response Rate</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{display(loading, report, report?.email?.responseRate, formatRate)}</div>
+            <div className="text-2xl font-bold text-primary"><AnimatedNumber value={display(loading, report, report?.email?.responseRate, formatRate)} /></div>
             <p className="text-[11px] text-muted-foreground mt-1">Opens & inbound replies vs emails sent</p>
           </CardContent>
         </Card>
@@ -109,7 +110,7 @@ export default function AseReports() {
             <CardTitle className="text-xs font-semibold text-muted-foreground">AI Voice Connect Rate</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">{display(loading, report, report?.voice?.connectRate, formatRate)}</div>
+            <div className="text-2xl font-bold text-primary"><AnimatedNumber value={display(loading, report, report?.voice?.connectRate, formatRate)} /></div>
             <p className="text-[11px] text-muted-foreground mt-1">Outbound dials connected</p>
           </CardContent>
         </Card>
@@ -119,7 +120,7 @@ export default function AseReports() {
             <CardTitle className="text-xs font-semibold text-muted-foreground">Callback SLA Compliance</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-emerald-600">{display(loading, report, report?.callbacks?.slaRate, formatRate)}</div>
+            <div className="text-2xl font-bold text-emerald-600"><AnimatedNumber value={display(loading, report, report?.callbacks?.slaRate, formatRate)} /></div>
             <p className="text-[11px] text-muted-foreground mt-1">Completed within 30 minutes</p>
           </CardContent>
         </Card>
@@ -133,7 +134,7 @@ export default function AseReports() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{display(loading, report, report?.outcomes?.interested)}</div>
+            <div className="text-2xl font-bold"><AnimatedNumber value={display(loading, report, report?.outcomes?.interested)} /></div>
             <p className="text-[11px] text-muted-foreground mt-1">INTERESTED, callback, handoff, warm transfer</p>
           </CardContent>
         </Card>
@@ -144,7 +145,7 @@ export default function AseReports() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{display(loading, report, report?.outcomes?.meetings)}</div>
+            <div className="text-2xl font-bold"><AnimatedNumber value={display(loading, report, report?.outcomes?.meetings)} /></div>
             <p className="text-[11px] text-muted-foreground mt-1">CLOSED_WON, MEETING_BOOKED, booked follow-ups</p>
           </CardContent>
         </Card>
@@ -159,7 +160,7 @@ export default function AseReports() {
           <div className="space-y-4">
             <div className="p-4 border rounded-lg flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-blue-50 dark:bg-blue-950/40 rounded-lg text-blue-600">
+                <div className="p-2 bg-accent/30 dark:bg-blue-950/40 rounded-lg text-primary">
                   <Mail className="w-5 h-5" />
                 </div>
                 <div>
@@ -193,7 +194,7 @@ export default function AseReports() {
 
             <div className="p-4 border rounded-lg flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-purple-50 dark:bg-purple-950/40 rounded-lg text-purple-600">
+                <div className="p-2 bg-accent/30 dark:bg-purple-950/40 rounded-lg text-primary">
                   <Phone className="w-5 h-5" />
                 </div>
                 <div>

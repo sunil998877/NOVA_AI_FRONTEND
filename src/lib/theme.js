@@ -2,11 +2,6 @@ import { useEffect, useState } from "react";
 
 const THEME_KEY = "nova-theme";
 
-function cssHsl(name) {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return value ? `hsl(${value})` : "";
-}
-
 export function getTheme() {
   return "light";
 }
@@ -30,13 +25,13 @@ export function toggleTheme() {
 
 export function readChartColors() {
   return {
-    primary: cssHsl("--primary"),
-    dim: cssHsl("--chart-2"),
-    accent: cssHsl("--chart-3"),
-    muted: cssHsl("--muted-foreground"),
-    grid: cssHsl("--border"),
-    tooltipBg: cssHsl("--popover"),
-    tooltipBorder: cssHsl("--border"),
+    primary: "hsl(var(--chart-1))",
+    dim: "hsl(var(--chart-2))",
+    accent: "hsl(var(--chart-3))",
+    muted: "hsl(var(--muted-foreground))",
+    grid: "hsl(var(--border))",
+    tooltipBg: "hsl(var(--popover))",
+    tooltipBorder: "hsl(var(--border))",
   };
 }
 

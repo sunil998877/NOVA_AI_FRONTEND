@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../../components/dashboardMotion";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -166,7 +167,7 @@ export default function MeetingsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{counts.total}</div>
+            <div className="text-2xl font-bold"><AnimatedNumber value={counts.total} /></div>
             <p className="mt-1 text-xs text-muted-foreground">All meeting records</p>
           </CardContent>
         </Card>
@@ -185,7 +186,7 @@ export default function MeetingsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-emerald-600">{counts.booked}</div>
+            <div className="text-2xl font-bold text-emerald-600"><AnimatedNumber value={counts.booked} /></div>
             <p className="mt-1 text-xs text-muted-foreground">Confirmed on calendar</p>
           </CardContent>
         </Card>
@@ -204,7 +205,7 @@ export default function MeetingsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-amber-600">{counts.pending}</div>
+            <div className="text-2xl font-bold text-amber-600"><AnimatedNumber value={counts.pending} /></div>
             <p className="mt-1 text-xs text-muted-foreground">Awaiting booking or slot</p>
           </CardContent>
         </Card>
@@ -223,7 +224,7 @@ export default function MeetingsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-rose-600">{counts.failed + counts.cancelled}</div>
+            <div className="text-2xl font-bold text-rose-600"><AnimatedNumber value={counts.failed + counts.cancelled} /></div>
             <p className="mt-1 text-xs text-muted-foreground">
               {counts.failed} Failed · {counts.cancelled} Cancelled
             </p>

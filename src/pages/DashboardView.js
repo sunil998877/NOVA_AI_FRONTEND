@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../components/dashboardMotion";
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -117,7 +118,7 @@ function DashboardView() {
               <item.icon className="size-4 text-primary" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold tabular-nums">{loading ? "…" : item.value}</div>
+              <div className="text-2xl font-bold tabular-nums"><AnimatedNumber value={loading ? "…" : item.value} /></div>
               <p className="mt-1 text-xs text-muted-foreground">{item.hint}</p>
             </CardContent>
           </Card>

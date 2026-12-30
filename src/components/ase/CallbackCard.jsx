@@ -127,7 +127,7 @@ export function CallbackCard({
                 <Button
                   size="sm"
                   disabled={calling}
-                  className="bg-orange-600 hover:bg-orange-700 active:bg-orange-800 text-white font-medium shadow-sm transition-colors"
+                  className="bg-primary hover:bg-primary/90 active:bg-primary/80 text-primary-foreground font-medium shadow-sm transition-colors"
                   onClick={() => onCall?.(callback)}
                 >
                   <Phone className="w-3.5 h-3.5 mr-1.5" />

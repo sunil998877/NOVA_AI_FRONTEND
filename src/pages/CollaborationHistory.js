@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../components/dashboardMotion";
 import React, { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -321,25 +322,25 @@ function CollaborationHistory() {
         <Card>
           <CardContent className="p-4">
             <div className="text-xs font-medium text-muted-foreground">Total Outreaches</div>
-            <div className="mt-2 text-2xl font-bold tabular-nums">{stats.total}</div>
+            <div className="mt-2 text-2xl font-bold tabular-nums"><AnimatedNumber value={stats.total} /></div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
             <div className="text-xs font-medium text-muted-foreground">Creators Contacted</div>
-            <div className="mt-2 text-2xl font-bold tabular-nums text-primary">{stats.uniqueCreators}</div>
+            <div className="mt-2 text-2xl font-bold tabular-nums text-primary"><AnimatedNumber value={stats.uniqueCreators} /></div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
             <div className="text-xs font-medium text-muted-foreground">Active Platforms</div>
-            <div className="mt-2 text-2xl font-bold tabular-nums text-emerald-600">{stats.platforms}</div>
+            <div className="mt-2 text-2xl font-bold tabular-nums text-emerald-600"><AnimatedNumber value={stats.platforms} /></div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
             <div className="text-xs font-medium text-muted-foreground">Responses / In Progress</div>
-            <div className="mt-2 text-2xl font-bold tabular-nums text-amber-600">{stats.replied}</div>
+            <div className="mt-2 text-2xl font-bold tabular-nums text-amber-600"><AnimatedNumber value={stats.replied} /></div>
           </CardContent>
         </Card>
       </div>

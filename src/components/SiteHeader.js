@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Bell, Search, User, Settings, LogOut } from "lucide-react";
+import { Search, User, Settings, LogOut } from "lucide-react";
 import { NotificationCenter } from "./NotificationCenter";
 import { SidebarTrigger } from "./ui/sidebar";
 import { Separator } from "./ui/separator";
@@ -58,7 +58,7 @@ const pageMeta = {
   "/find-leads": { title: "Find Leads", section: "Lead Management" },
 };
 
-function SiteHeader() {
+function SiteHeader({ theme, onToggleTheme }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -71,6 +71,7 @@ function SiteHeader() {
   const displayName = user?.fullName || "NOVA user";
   const displayEmail = user?.email || "";
   const initials = getInitials(displayName, displayEmail);
+  const themeLabel = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
 
   return (
     <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:h-16 md:px-4">
@@ -94,7 +95,7 @@ function SiteHeader() {
         </Badge>
       </div>
 
-      <div className="flex items-center gap-1.5 md:gap-2">
+      <div className="flex items-center gap-0 min-[480px]:gap-1.5 md:gap-2">
         <div className="relative hidden md:block">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -107,6 +108,28 @@ function SiteHeader() {
           <Search />
         </Button>
         {location.pathname.startsWith("/ase") ? <AsePresenceControl /> : null}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={themeLabel}
+          title={themeLabel}
+          onClick={onToggleTheme}
+          className="[&_svg]:size-[22px]"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            className={theme === "light" ? "rotate-180" : undefined}
+          >
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 2v20M12 8l4.8-4.8M12 14l8-8M12 20l9.8-9.8M15.7 21.3l5.6-5.6" />
+          </svg>
+        </Button>
         <NotificationCenter />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

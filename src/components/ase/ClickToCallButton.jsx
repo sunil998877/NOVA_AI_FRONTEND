@@ -114,7 +114,7 @@ export function ClickToCallButton({ lead, variant = "header", disabled = false, 
       type="button"
       disabled={blocked}
       onClick={onCall}
-      className={`h-10 px-5 rounded-xl bg-[#0d5e54] hover:bg-[#09473f] text-white text-sm font-semibold shadow-xs disabled:opacity-50 transition-colors ${className}`}
+      className={`h-10 px-5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-semibold shadow-xs disabled:opacity-50 transition-colors ${className}`}
     >
       {label}
     </button>

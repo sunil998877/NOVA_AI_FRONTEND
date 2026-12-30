@@ -1,3 +1,4 @@
+import { AnimatedNumber, useChartMotion } from "../components/dashboardMotion";
 import React, { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -39,32 +40,6 @@ import { useWorkspaceData } from "../hooks/useWorkspaceData";
 import { buildMonthlyData, buildWeeklyPerformance } from "../lib/campaigns";
 import { useToast } from "../components/ui/toast";
 
-function AnimatedNumber({ value, duration = 1500 }) {
-  const [displayValue, setDisplayValue] = useState(0);
-
-  useEffect(() => {
-    let start = 0;
-    const end = Number(value) || 0;
-    if (end === 0) {
-      setDisplayValue(0);
-      return undefined;
-    }
-    const increment = end / (duration / 16);
-    const timer = setInterval(() => {
-      start += increment;
-      if (start >= end) {
-        setDisplayValue(end);
-        clearInterval(timer);
-      } else {
-        setDisplayValue(Math.floor(start));
-      }
-    }, 16);
-    return () => clearInterval(timer);
-  }, [value, duration]);
-
-  return <span>{displayValue.toLocaleString()}</span>;
-}
-
 function StatCard({ stat }) {
   const Icon = stat.icon;
   const TrendIcon = stat.trend === "up" ? TrendingUp : TrendingDown;
@@ -86,7 +61,7 @@ function StatCard({ stat }) {
       </CardHeader>
       <CardContent>
         <div className="text-2xl font-bold tabular-nums md:text-3xl">
-          <AnimatedNumber value={stat.value} />
+          <AnimatedNumber value={stat.value} localized />
           {stat.suffix || ""}
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{stat.label}</p>
@@ -269,6 +244,7 @@ function Dashboard({ mode = "ase" }) {
   });
   const [aseLoading, setAseLoading] = useState(true);
   const chart = useChartColors();
+  const chartMotion = useChartMotion();
 
   useEffect(() => {
     prospectingService.getOverview().then(setProspectingOverview).catch(() => { });
@@ -407,7 +383,7 @@ function Dashboard({ mode = "ase" }) {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold tabular-nums">
-                {prospectingOverview?.metrics?.companiesDiscovered ?? 0}
+                <AnimatedNumber value={prospectingOverview?.metrics?.companiesDiscovered ?? 0} />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {prospectingOverview?.metrics?.companiesProfiled ?? 0} profiled · {prospectingOverview?.metrics?.buyingSignalsDetected ?? 0} signals
@@ -422,7 +398,7 @@ function Dashboard({ mode = "ase" }) {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold tabular-nums">
-                {prospectingOverview?.metrics?.qualifiedProspects ?? 0}
+                <AnimatedNumber value={prospectingOverview?.metrics?.qualifiedProspects ?? 0} />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {prospectingOverview?.metrics?.leadsImported ?? 0} imported to NOVA · {prospectingOverview?.metrics?.emailsVerified ?? 0} verified emails
@@ -436,7 +412,7 @@ function Dashboard({ mode = "ase" }) {
               <CalendarCheck className="size-4 text-primary" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold tabular-nums">{meetingsBooked}</div>
+              <div className="text-2xl font-bold tabular-nums"><AnimatedNumber value={meetingsBooked} /></div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {prospectingOverview?.metrics?.activeCampaigns ?? 0} active prospecting campaigns
               </p>
@@ -509,8 +485,8 @@ function Dashboard({ mode = "ase" }) {
                       <XAxis dataKey="day" stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} />
                       <YAxis stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} />
                       <RechartsTooltip content={<CustomTooltip />} />
-                      <Area type="monotone" dataKey="sent" name="Sent" stroke={chart.primary} strokeWidth={2} fillOpacity={1} fill="url(#colorSent)" />
-                      <Area type="monotone" dataKey="opened" name="Opened" stroke={chart.dim} strokeWidth={2} fillOpacity={1} fill="url(#colorOpened)" />
+                      <Area {...chartMotion} type="monotone" dataKey="sent" name="Sent" stroke={chart.primary} strokeWidth={2} fillOpacity={1} fill="url(#colorSent)" />
+                      <Area {...chartMotion} type="monotone" dataKey="opened" name="Opened" stroke={chart.dim} strokeWidth={2} fillOpacity={1} fill="url(#colorOpened)" />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -546,8 +522,8 @@ function Dashboard({ mode = "ase" }) {
                     <XAxis dataKey="month" stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} />
                     <YAxis stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
                     <RechartsTooltip content={<CustomTooltip />} />
-                    <Bar dataKey="emails" name="Sent" fill={chart.primary} radius={[6, 6, 0, 0]} maxBarSize={40} />
-                    <Bar dataKey="opened" name="Opened" fill={chart.dim} radius={[6, 6, 0, 0]} maxBarSize={40} />
+                    <Bar {...chartMotion} dataKey="emails" name="Sent" fill={chart.primary} radius={[6, 6, 0, 0]} maxBarSize={40} />
+                    <Bar {...chartMotion} dataKey="opened" name="Opened" fill={chart.dim} radius={[6, 6, 0, 0]} maxBarSize={40} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

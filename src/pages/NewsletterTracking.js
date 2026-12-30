@@ -1,3 +1,4 @@
+import { AnimatedNumber, useChartMotion } from "../components/dashboardMotion";
 import React, { useMemo, useState } from "react";
 import { Newspaper, Users, Eye, TrendingUp } from "lucide-react";
 import {
@@ -29,6 +30,7 @@ const PAGE_SIZE = 10;
 
 function NewsletterTracking() {
   const chart = useChartColors();
+  const chartMotion = useChartMotion();
   const { campaigns, mails, stats, loading, error } = useWorkspaceData();
   const [page, setPage] = useState(1);
 
@@ -87,7 +89,7 @@ function NewsletterTracking() {
             <Users className="size-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{stats.total || 0}</div>
+            <div className="text-2xl font-bold tabular-nums"><AnimatedNumber value={stats.total || 0} /></div>
             <p className="mt-1 text-xs text-primary">{loading ? "Loading" : "Saved recipients"}</p>
           </CardContent>
         </Card>
@@ -97,7 +99,7 @@ function NewsletterTracking() {
             <Newspaper className="size-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{issues.filter((item) => item.status === "Sent").length}</div>
+            <div className="text-2xl font-bold tabular-nums"><AnimatedNumber value={issues.filter((item) => item.status === "Sent").length} /></div>
             <p className="mt-1 text-xs text-muted-foreground">{campaigns.length} campaigns total</p>
           </CardContent>
         </Card>
@@ -107,7 +109,7 @@ function NewsletterTracking() {
             <Eye className="size-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{avgOpenValue}%</div>
+            <div className="text-2xl font-bold tabular-nums"><AnimatedNumber value={avgOpenValue} />%</div>
             <p className="mt-1 text-xs text-primary">From campaign opens</p>
           </CardContent>
         </Card>
@@ -148,7 +150,7 @@ function NewsletterTracking() {
                     borderRadius: 8,
                   }}
                 />
-                <Area type="monotone" dataKey="subscribers" stroke={chart.primary} fill="url(#subsFill)" strokeWidth={2} />
+                <Area {...chartMotion} type="monotone" dataKey="subscribers" stroke={chart.primary} fill="url(#subsFill)" strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           </div>

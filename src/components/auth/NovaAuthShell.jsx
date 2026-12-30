@@ -38,8 +38,8 @@ const NOVA_AUTH_CSS = `
 }
 .nova-auth-card input:not([type="checkbox"]):focus,
 .nova-auth-card input:not([type="checkbox"]):focus-visible {
-  border-color: #d6ff3a !important;
-  box-shadow: 0 0 0 2px rgba(214, 255, 58, 0.2) !important;
+  border-color: #14b8a6 !important;
+  box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.2) !important;
   outline: none !important;
 }
 .nova-auth-card label {
@@ -82,21 +82,17 @@ export default function NovaAuthShell({
         <div className="mx-auto w-full max-w-md">
           <div className="nova-auth-card relative overflow-hidden rounded-2xl border border-[#f2eee6]/14 bg-[#161614] shadow-2xl shadow-black/50">
             <div
-              className={`h-0.5 w-full transition-opacity duration-300 ${
-                busy
-                  ? "bg-gradient-to-r from-transparent via-[#d6ff3a] to-transparent animate-pulse opacity-100"
-                  : "bg-[#d6ff3a]/80 opacity-100"
-              }`}
+              className={`h-0.5 w-full nova-gradient transition-opacity duration-300 ${busy ? "animate-pulse" : "opacity-80"}`}
             />
 
             <div className="px-6 pt-7 pb-6 sm:px-8">
               <div className="mb-6 space-y-1.5 text-center">
                 <div className="mb-3 flex items-center justify-center gap-2">
-                  <span className="h-0.5 w-6 bg-[#d6ff3a]" />
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#d6ff3a]">
+                  <span className="h-0.5 w-6 nova-gradient" />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#14b8a6]">
                     {eyebrow}
                   </span>
-                  <span className="h-0.5 w-6 bg-[#d6ff3a]" />
+                  <span className="h-0.5 w-6 nova-gradient" />
                 </div>
                 <h2 className="nova-auth-display text-2xl font-black tracking-tight text-[#f2eee6] sm:text-3xl">
                   {cardTitle}

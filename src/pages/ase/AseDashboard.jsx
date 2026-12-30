@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../../components/dashboardMotion";
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -162,10 +163,10 @@ export default function AseDashboard({ compact = false, sourceGroup = "all", aft
         <Card>
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Ingested Leads</CardTitle>
-            <Users className="h-4 w-4 text-blue-500" />
+            <Users className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">{metrics.totalLeads}</div>
+            <div className="text-3xl font-bold"><AnimatedNumber value={metrics.totalLeads} /></div>
             <p className="text-xs text-muted-foreground mt-1">
               Active across CSV / Excel & API Webhook Intake
             </p>
@@ -179,7 +180,7 @@ export default function AseDashboard({ compact = false, sourceGroup = "all", aft
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-bold text-amber-600">{metrics.callbacksRequired}</span>
+              <span className="text-3xl font-bold text-amber-600"><AnimatedNumber value={metrics.callbacksRequired} /></span>
               {metrics.overdueCallbacks > 0 && (
                 <span className="text-xs font-semibold text-rose-600">
                   ({metrics.overdueCallbacks} SLA Breached)
@@ -196,7 +197,7 @@ export default function AseDashboard({ compact = false, sourceGroup = "all", aft
             <TrendingUp className="h-4 w-4 text-emerald-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-emerald-600">{metrics.conversionRate}</div>
+            <div className="text-3xl font-bold text-emerald-600"><AnimatedNumber value={metrics.conversionRate} /></div>
             <p className="text-xs text-muted-foreground mt-1">
               {metrics.won} Closed Won Deals
             </p>
@@ -206,10 +207,10 @@ export default function AseDashboard({ compact = false, sourceGroup = "all", aft
         <Card>
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-medium text-muted-foreground">Voice Connection Rate</CardTitle>
-            <Phone className="h-4 w-4 text-purple-500" />
+            <Phone className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">{metrics.callConnectionRate || "—"}</div>
+            <div className="text-3xl font-bold"><AnimatedNumber value={metrics.callConnectionRate || "—"} /></div>
             <p className="text-xs text-muted-foreground mt-1">Autonomous First Calls</p>
           </CardContent>
         </Card>
@@ -238,7 +239,7 @@ export default function AseDashboard({ compact = false, sourceGroup = "all", aft
                     <div className={`w-2 h-2 rounded-full ${stage.color}`} />
                     <span className="text-xs font-medium text-muted-foreground">{stage.label}</span>
                   </div>
-                  <div className="text-2xl font-bold">{stage.count}</div>
+                  <div className="text-2xl font-bold"><AnimatedNumber value={stage.count} /></div>
                 </div>
               ))}
             </div>

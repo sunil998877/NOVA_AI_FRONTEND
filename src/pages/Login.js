@@ -98,12 +98,12 @@ function Login() {
                 required
                 autoComplete="email"
                 className={`pr-10 transition-all duration-200 ${
-                  emailValid && email.length > 0 ? "!border-[#d6ff3a]/60" : ""
+                  emailValid && email.length > 0 ? "!border-[#14b8a6]/60" : ""
                 }`}
               />
               <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
                 {emailValid && email.length > 0 && (
-                  <CheckCircle2 className="size-4 text-[#d6ff3a]" />
+                  <CheckCircle2 className="size-4 text-[#14b8a6]" />
                 )}
               </div>
             </div>
@@ -114,7 +114,7 @@ function Login() {
               <Label htmlFor="password">Password</Label>
               <Link
                 to="/forgot-password"
-                className="text-xs font-medium text-[#d6ff3a] hover:underline transition-colors"
+                className="text-xs font-medium text-[#14b8a6] hover:underline transition-colors"
               >
                 Forgot password?
               </Link>
@@ -158,7 +158,7 @@ function Login() {
 
           <Button
             type="submit"
-            className="w-full h-11 rounded-full bg-[#d6ff3a] text-[#0d0d0b] font-bold hover:bg-[#c5f026] transition-colors cursor-pointer"
+            className="w-full h-11 rounded-full font-bold transition-colors cursor-pointer"
             disabled={busy}
           >
             {busy ? (
@@ -172,13 +172,13 @@ function Login() {
           </Button>
 
           <div className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-[#f2eee6]/50">
-            <ShieldCheck className="size-3.5 text-[#d6ff3a]" />
+            <ShieldCheck className="size-3.5 text-[#14b8a6]" />
             <span>Enterprise 256-bit SSL encrypted</span>
           </div>
 
           <p className="text-center text-sm text-[#f2eee6]/62">
             New here?{" "}
-            <Link to="/signup" className="font-semibold text-[#d6ff3a] hover:underline">
+            <Link to="/signup" className="font-semibold text-[#14b8a6] hover:underline">
               Create an account
             </Link>
           </p>

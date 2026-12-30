@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../components/dashboardMotion";
 import React, { useMemo, useState } from "react";
 import { Search, Eye, AlertTriangle, MailOpen } from "lucide-react";
 import { Input } from "../components/ui/input";
@@ -78,7 +79,7 @@ function EmailTracking() {
               <item.icon className="size-4 text-primary" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold tabular-nums">{item.value}</div>
+              <div className="text-2xl font-bold tabular-nums"><AnimatedNumber value={item.value} /></div>
             </CardContent>
           </Card>
         ))}

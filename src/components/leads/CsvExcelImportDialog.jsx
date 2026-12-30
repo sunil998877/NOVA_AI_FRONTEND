@@ -544,7 +544,7 @@ export default function CsvExcelImportDialog({ open, onOpenChange, onSuccess }) 
                 size="sm"
                 onClick={handleExecuteImport}
                 disabled={importing}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground"
               >
                 {importing ? (
                   <>

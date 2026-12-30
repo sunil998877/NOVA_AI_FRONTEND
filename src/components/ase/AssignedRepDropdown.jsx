@@ -113,7 +113,7 @@ export default function AssignedRepDropdown({ value, reps = [], onChange, disabl
         type="button"
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
-        className="h-8 w-fit min-w-[145px] max-w-[195px] bg-white dark:bg-card border border-purple-500 hover:border-purple-600 dark:border-purple-400 rounded-full px-3 flex items-center justify-between gap-2 shadow-2xs transition-colors cursor-pointer disabled:opacity-50 text-left"
+        className="h-8 w-fit min-w-[145px] max-w-[195px] bg-card border border-input hover:border-primary dark:border-purple-400 rounded-full px-3 flex items-center justify-between gap-2 shadow-2xs transition-colors cursor-pointer disabled:opacity-50 text-left"
       >
         <div className="flex items-center gap-2 min-w-0">
           {selectedRep ? (
@@ -129,7 +129,7 @@ export default function AssignedRepDropdown({ value, reps = [], onChange, disabl
             {selectedRep ? selectedRep.fullName : "Unassigned"}
           </span>
         </div>
-        <ChevronDown className={`w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+        <ChevronDown className={`w-3.5 h-3.5 text-primary dark:text-purple-400 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
       </button>
 
       {isOpen && menuPos && createPortal(
@@ -142,7 +142,7 @@ export default function AssignedRepDropdown({ value, reps = [], onChange, disabl
             width: menuPos.width,
             zIndex: 80,
           }}
-          className="bg-white dark:bg-card border border-slate-200/90 dark:border-border rounded-xl shadow-xl p-2"
+          className="bg-card border border-slate-200/90 dark:border-border rounded-xl shadow-xl p-2"
         >
           <div className="flex items-center gap-2 bg-slate-50 dark:bg-muted/50 border border-slate-200/80 dark:border-border rounded-lg px-2.5 py-1.5 mb-1.5">
             <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -160,24 +160,24 @@ export default function AssignedRepDropdown({ value, reps = [], onChange, disabl
             <div
               onClick={() => handleSelect(null)}
               className={`rounded-lg px-2 py-1.5 flex items-center justify-between cursor-pointer transition-colors text-xs ${
-                !value ? "bg-[#F5F3FF] dark:bg-purple-950/40" : "hover:bg-slate-50 dark:hover:bg-muted/50"
+                !value ? "bg-accent/30 dark:bg-purple-950/40" : "hover:bg-muted dark:hover:bg-muted/50"
               }`}
             >
               <div className="flex items-center gap-2.5">
                 <div
                   className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
                     !value
-                      ? "bg-[#EDE9FE] dark:bg-purple-900/60 text-[#7C3AED] dark:text-purple-300"
+                      ? "bg-accent dark:bg-purple-900/60 text-accent-foreground dark:text-purple-300"
                       : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
                   }`}
                 >
                   <User className="w-3.5 h-3.5" />
                 </div>
-                <span className={`text-xs ${!value ? "font-bold text-[#5B21B6] dark:text-purple-300" : "font-medium text-slate-700 dark:text-slate-300"}`}>
+                <span className={`text-xs ${!value ? "font-bold text-primary dark:text-purple-300" : "font-medium text-slate-700 dark:text-slate-300"}`}>
                   Unassigned
                 </span>
               </div>
-              {!value && <Check className="w-3.5 h-3.5 text-[#6D28D9] dark:text-purple-300 stroke-[2.5]" />}
+              {!value && <Check className="w-3.5 h-3.5 text-primary dark:text-purple-300 stroke-[2.5]" />}
             </div>
 
             {filteredReps.map((rep, idx) => {
@@ -188,7 +188,7 @@ export default function AssignedRepDropdown({ value, reps = [], onChange, disabl
                   key={rep.id}
                   onClick={() => handleSelect(rep.id)}
                   className={`rounded-lg px-2 py-1.5 flex items-center justify-between cursor-pointer transition-colors text-xs ${
-                    isSelected ? "bg-[#F5F3FF] dark:bg-purple-950/40" : "hover:bg-slate-50 dark:hover:bg-muted/50"
+                    isSelected ? "bg-accent/30 dark:bg-purple-950/40" : "hover:bg-muted dark:hover:bg-muted/50"
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -204,7 +204,7 @@ export default function AssignedRepDropdown({ value, reps = [], onChange, disabl
                       </span>
                     </div>
                   </div>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-[#6D28D9] dark:text-purple-300 stroke-[2.5] shrink-0" />}
+                  {isSelected && <Check className="w-3.5 h-3.5 text-primary dark:text-purple-300 stroke-[2.5] shrink-0" />}
                 </div>
               );
             })}

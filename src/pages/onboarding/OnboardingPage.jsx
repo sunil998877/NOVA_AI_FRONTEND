@@ -15,7 +15,7 @@ import CompanyProductStep from "./steps/CompanyProductStep";
 import IdealCustomerStep from "./steps/IdealCustomerStep";
 import OutreachConfigurationStep from "./steps/OutreachConfigurationStep";
 
-export default function OnboardingPage() {
+export default function OnboardingPage({ theme }) {
   const navigate = useNavigate();
   const { success, error: toastError } = useToast();
   const {
@@ -232,7 +232,7 @@ export default function OnboardingPage() {
   const showOverview = initialized && onboardingCompleted && !editingSetup && !completedView;
 
   return (
-    <div className="min-h-svh w-full bg-gradient-to-b from-primary/5 via-background to-accent/30 text-foreground">
+    <div data-dashboard-theme={theme} className="nova-workspace-colors min-h-svh w-full bg-gradient-to-b from-primary/5 via-background to-accent/30 text-foreground">
       <main className="flex min-h-svh w-full flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:px-12">
         <div className="flex items-center justify-between gap-2">
           <Button

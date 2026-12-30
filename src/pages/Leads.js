@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../components/dashboardMotion";
 import React, { useState, useEffect } from "react";
 import {
   Plus,
@@ -370,7 +371,7 @@ export default function Leads() {
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Ingested Leads</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.total || 0}</div>
+            <div className="text-2xl font-bold"><AnimatedNumber value={stats.total || 0} /></div>
             <p className="text-xs text-muted-foreground mt-1">Across CSV / Excel & API Webhook intake</p>
           </CardContent>
         </Card>
@@ -380,16 +381,16 @@ export default function Leads() {
           tabIndex={0}
           onClick={() => setActiveTab("pipeline")}
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab("pipeline"); } }}
-          className={`cursor-pointer transition-colors hover:border-purple-400/70 ${activeTab === "pipeline" ? "border-purple-500 ring-1 ring-purple-500/20" : "border-border"}`}
+          className={`cursor-pointer transition-colors hover:border-primary/70 ${activeTab === "pipeline" ? "border-primary ring-1 ring-primary/20" : "border-border"}`}
         >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
               Active in Outreach
-              <Activity className="h-4 w-4 text-purple-500" />
+              <Activity className="h-4 w-4 text-primary" />
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">{activeInEngine}</div>
+            <div className="text-2xl font-bold text-primary"><AnimatedNumber value={activeInEngine} /></div>
             <p className="text-xs text-muted-foreground mt-1">Queued, Contacted & Engaged</p>
           </CardContent>
         </Card>
@@ -412,7 +413,7 @@ export default function Leads() {
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-amber-600">{stats.callbacks?.open_count || 0} Open</span>
+              <span className="text-2xl font-bold text-amber-600"><AnimatedNumber value={stats.callbacks?.open_count || 0} /> Open</span>
               {stats.callbacks?.overdue_count > 0 && (
                 <span className="text-xs font-semibold text-rose-600">({stats.callbacks.overdue_count} Overdue)</span>
               )}
@@ -436,7 +437,7 @@ export default function Leads() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {(stats.byStatus?.CLOSED_WON || 0) + (stats.byStatus?.SUPPRESSED_DNC || 0)}
+              <AnimatedNumber value={(stats.byStatus?.CLOSED_WON || 0) + (stats.byStatus?.SUPPRESSED_DNC || 0)} />
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               {stats.byStatus?.CLOSED_WON || 0} Won • {stats.byStatus?.SUPPRESSED_DNC || 0} DNC Suppressed
@@ -1078,7 +1079,7 @@ function LeadDetailModal({ open, onOpenChange, data, onRefresh }) {
             <div className="flex items-center gap-2 shrink-0">
               <Link
                 to={`/ase/leads/${lead.id}`}
-                className="text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-violet-200 dark:border-violet-800 bg-violet-50/50 dark:bg-violet-950/30"
+                className="text-xs font-semibold text-primary dark:text-violet-400 hover:underline inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border dark:border-violet-800 bg-accent/30 dark:bg-violet-950/30"
               >
                 <span>Full Profile Page</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -1106,7 +1107,7 @@ function LeadDetailModal({ open, onOpenChange, data, onRefresh }) {
 
           <div className="p-4 rounded-xl border border-border/80 bg-muted/30 space-y-1">
             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">Engine Recommendation</span>
-            <span className="text-sm font-bold text-violet-600 dark:text-violet-400 block">{lead.next_action || "Idle / Complete"}</span>
+            <span className="text-sm font-bold text-primary dark:text-violet-400 block">{lead.next_action || "Idle / Complete"}</span>
             <span className="text-xs text-muted-foreground font-mono block">
               {lead.next_action_time ? `${new Date(lead.next_action_time).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "medium" })} IST` : "No pending touch"}
             </span>
@@ -1129,7 +1130,7 @@ function LeadDetailModal({ open, onOpenChange, data, onRefresh }) {
             {lead.phone && (
               <Button
                 size="sm"
-                className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 h-8 font-semibold shadow-none"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 h-8 font-semibold shadow-none"
                 disabled={updating || lead.do_not_contact}
                 onClick={handleQuickCall}
               >
@@ -1140,7 +1141,7 @@ function LeadDetailModal({ open, onOpenChange, data, onRefresh }) {
             {lead.phone && (
               <Button
                 size="sm"
-                className="bg-violet-600 hover:bg-violet-700 text-white gap-1.5 h-8 font-semibold shadow-none"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 h-8 font-semibold shadow-none"
                 disabled={updating || lead.do_not_contact}
                 onClick={handleAutonomousCall}
               >
@@ -1191,13 +1192,13 @@ function LeadDetailModal({ open, onOpenChange, data, onRefresh }) {
           const view = companyResearchView(lead.metadata.company_research);
           if (!view) return null;
           return (
-            <div className="rounded-xl border border-violet-200/80 bg-violet-50/40 dark:border-violet-900 dark:bg-violet-950/20 p-5 text-xs">
-              <div className="flex items-center justify-between mb-3 border-b border-violet-200/60 dark:border-violet-800 pb-2">
-                <span className="font-bold text-violet-700 dark:text-violet-300 flex items-center gap-2 text-sm">
-                  <Sparkles className="w-4 h-4 text-violet-600" />
+            <div className="rounded-xl border border-border/80 bg-accent/10 dark:border-violet-900 dark:bg-violet-950/20 p-5 text-xs">
+              <div className="flex items-center justify-between mb-3 border-b border-border/60 dark:border-violet-800 pb-2">
+                <span className="font-bold text-primary dark:text-violet-300 flex items-center gap-2 text-sm">
+                  <Sparkles className="w-4 h-4 text-primary" />
                   AI Company Intelligence ({lead.metadata.company_research.company})
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded border border-violet-300 font-mono text-muted-foreground uppercase">
+                <span className="text-[10px] px-2 py-0.5 rounded border border-border font-mono text-muted-foreground uppercase">
                   {view.source || "ai_analyzed"}
                 </span>
               </div>
@@ -1222,8 +1223,8 @@ function LeadDetailModal({ open, onOpenChange, data, onRefresh }) {
                 <p className="mt-3 text-xs text-muted-foreground">Unverified inference (not used in outreach): {view.inference}</p>
               )}
               {view.growthOpportunity && (
-                <div className="mt-3 rounded-lg p-3 bg-background/80 border border-violet-200/80 dark:border-violet-800">
-                  <span className="text-[11px] font-bold text-violet-700 dark:text-violet-300 block mb-0.5">Autonomous Outreach Angle</span>
+                <div className="mt-3 rounded-lg p-3 bg-background/80 border border-border/80 dark:border-violet-800">
+                  <span className="text-[11px] font-bold text-primary dark:text-violet-300 block mb-0.5">Autonomous Outreach Angle</span>
                   <p className="text-xs text-foreground leading-relaxed">{view.growthOpportunity}</p>
                 </div>
               )}

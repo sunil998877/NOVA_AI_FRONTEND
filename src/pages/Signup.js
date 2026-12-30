@@ -208,7 +208,7 @@ function Signup() {
 
           <Button
             type="submit"
-            className="w-full h-11 rounded-full bg-[#d6ff3a] text-[#0d0d0b] font-bold hover:bg-[#c5f026] transition-colors cursor-pointer"
+            className="w-full h-11 rounded-full font-bold transition-colors cursor-pointer"
             disabled={busy}
           >
             {busy ? (
@@ -222,13 +222,13 @@ function Signup() {
           </Button>
 
           <div className="flex items-center justify-center gap-1.5 pt-0.5 text-[11px] text-[#f2eee6]/50">
-            <ShieldCheck className="size-3.5 text-[#d6ff3a]" />
+            <ShieldCheck className="size-3.5 text-[#14b8a6]" />
             <span>Enterprise 256-bit SSL encrypted</span>
           </div>
 
           <p className="text-center text-sm text-[#f2eee6]/62">
             Already have an account?{" "}
-            <Link to="/login" className="font-semibold text-[#d6ff3a] hover:underline">
+            <Link to="/login" className="font-semibold text-[#14b8a6] hover:underline">
               Sign in
             </Link>
           </p>
