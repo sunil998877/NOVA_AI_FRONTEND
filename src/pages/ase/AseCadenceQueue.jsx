@@ -66,7 +66,7 @@ export default function AseCadenceQueue() {
               setFilter(item.id);
               setOffset(0);
             }}
-            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${filter === item.id ? "bg-violet-600 text-white border-violet-600" : "bg-card text-muted-foreground hover:text-foreground border-border"}`}
+            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${filter === item.id ? "bg-primary text-primary-foreground border-primary" : "bg-card text-muted-foreground hover:text-foreground border-border"}`}
           >
             {item.label}
           </button>

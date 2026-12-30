@@ -378,9 +378,9 @@ export default function AseLeadDetail() {
 
   return (
     <div className="flex flex-col gap-4 w-full min-w-0">
-      <div className="rounded-2xl border border-gray-200/90 dark:border-border bg-white dark:bg-card px-6 py-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 w-full">
+      <div className="rounded-2xl border border-gray-200/90 dark:border-border bg-card px-6 py-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 w-full">
         <div className="flex items-center gap-4 min-w-0">
-          <div className="w-12 h-12 rounded-full bg-[#e0e2fd] text-[#4338ca] font-semibold flex items-center justify-center text-base shrink-0">
+          <div className="w-12 h-12 rounded-full bg-accent text-accent-foreground font-semibold flex items-center justify-center text-base shrink-0">
             {initials}
           </div>
           <div className="min-w-0">
@@ -392,11 +392,11 @@ export default function AseLeadDetail() {
                 {lead.status === "INTERESTED" ? "Interested" : lead.status?.replace(/_/g, " ")?.toLowerCase()?.replace(/^\w/, (c) => c.toUpperCase())}
               </span>
               {!["CLOSED_WON", "CLOSED_LOST", "CLOSED_UNQUALIFIED", "SUPPRESSED_DNC"].includes(String(lead.status || "").toUpperCase()) && (
-                <span className="inline-flex items-center rounded-full bg-[#f1f3f5] dark:bg-muted px-3 py-0.5 text-xs font-medium text-[#4b5563] dark:text-muted-foreground">
+                <span className="inline-flex items-center rounded-full bg-muted dark:bg-muted px-3 py-0.5 text-xs font-medium text-muted-foreground dark:text-muted-foreground">
                   Active
                 </span>
               )}
-              <span className="inline-flex items-center rounded-full bg-[#f1f3f5] dark:bg-muted px-3 py-0.5 text-xs font-medium text-[#4b5563] dark:text-muted-foreground">
+              <span className="inline-flex items-center rounded-full bg-muted dark:bg-muted px-3 py-0.5 text-xs font-medium text-muted-foreground dark:text-muted-foreground">
                 Priority {lead.priority ?? "—"}
               </span>
             </div>
@@ -424,7 +424,7 @@ export default function AseLeadDetail() {
               <AutonomousCallButton lead={lead} variant="header" disabled={updating} onStarted={handleOutreachUpdated} />
             </>
           )}
-          <div className="inline-flex rounded-xl border border-gray-200 dark:border-border bg-white dark:bg-card overflow-hidden shadow-xs divide-x divide-gray-200 dark:divide-border">
+          <div className="inline-flex rounded-xl border border-gray-200 dark:border-border bg-card overflow-hidden shadow-xs divide-x divide-gray-200 dark:divide-border">
             <button
               type="button"
               disabled={updating}
@@ -490,7 +490,7 @@ export default function AseLeadDetail() {
               type="button"
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors ${isActive
-                ? "border-violet-600 text-violet-600 dark:text-violet-400"
+                ? "border-primary text-primary dark:text-violet-400"
                 : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
             >
@@ -511,7 +511,7 @@ export default function AseLeadDetail() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 w-full overflow-visible">
             <div className="rounded-2xl border border-border/80 bg-card p-3.5 flex items-center justify-between shadow-2xs">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-orange-500/10 dark:bg-orange-950/40 text-orange-500 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-accent/30 dark:bg-orange-950/40 text-primary flex items-center justify-center shrink-0">
                   <Mail className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
@@ -527,7 +527,7 @@ export default function AseLeadDetail() {
 
             <div className="rounded-2xl border border-border/80 bg-card p-3.5 flex items-center justify-between shadow-2xs">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-blue-500/10 dark:bg-blue-950/40 text-blue-500 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-accent/30 dark:bg-blue-950/40 text-primary flex items-center justify-center shrink-0">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
@@ -556,7 +556,7 @@ export default function AseLeadDetail() {
 
             <div className="rounded-2xl border border-border/80 bg-card p-3.5 flex items-center justify-between shadow-2xs">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-blue-500/10 dark:bg-blue-950/40 text-blue-500 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-accent/30 dark:bg-blue-950/40 text-primary flex items-center justify-center shrink-0">
                   <Phone className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
@@ -584,7 +584,7 @@ export default function AseLeadDetail() {
 
             <div className="rounded-2xl border border-border/80 bg-card p-3.5 flex items-center justify-between shadow-2xs">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-purple-500/10 dark:bg-purple-950/40 text-purple-500 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-accent/30 dark:bg-purple-950/40 text-primary flex items-center justify-center shrink-0">
                   <Briefcase className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
@@ -596,7 +596,7 @@ export default function AseLeadDetail() {
 
             <div className="rounded-2xl border border-border/80 bg-card p-3.5 flex items-center justify-between shadow-2xs">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-purple-500/10 dark:bg-purple-950/40 text-purple-500 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-accent/30 dark:bg-purple-950/40 text-primary flex items-center justify-center shrink-0">
                   <User className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">

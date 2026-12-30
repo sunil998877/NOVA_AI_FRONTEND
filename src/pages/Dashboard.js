@@ -1,3 +1,4 @@
+import { AnimatedNumber, useChartMotion } from "../components/dashboardMotion";
 import React, { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -39,32 +40,6 @@ import { useWorkspaceData } from "../hooks/useWorkspaceData";
 import { buildMonthlyData, buildWeeklyPerformance } from "../lib/campaigns";
 import { useToast } from "../components/ui/toast";
 
-function AnimatedNumber({ value, duration = 1500 }) {
-  const [displayValue, setDisplayValue] = useState(0);
-
-  useEffect(() => {
-    let start = 0;
-    const end = Number(value) || 0;
-    if (end === 0) {
-      setDisplayValue(0);
-      return undefined;
-    }
-    const increment = end / (duration / 16);
-    const timer = setInterval(() => {
-      start += increment;
-      if (start >= end) {
-        setDisplayValue(end);
-        clearInterval(timer);
-      } else {
-        setDisplayValue(Math.floor(start));
-      }
-    }, 16);
-    return () => clearInterval(timer);
-  }, [value, duration]);
-
-  return <span>{displayValue.toLocaleString()}</span>;
-}
-
 function StatCard({ stat }) {
   const Icon = stat.icon;
   const TrendIcon = stat.trend === "up" ? TrendingUp : TrendingDown;
@@ -86,7 +61,7 @@ function StatCard({ stat }) {
       </CardHeader>
       <CardContent>
         <div className="text-2xl font-bold tabular-nums md:text-3xl">
-          <AnimatedNumber value={stat.value} />
+          <AnimatedNumber value={stat.value} localized />
           {stat.suffix || ""}
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{stat.label}</p>
@@ -95,9 +70,14 @@ function StatCard({ stat }) {
   );
 }
 
-function Calendar() {
+function Calendar({ performanceData = [] }) {
   const todayDate = new Date();
+  const formatDateKey = (y, m, d) =>
+    `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
   const [cursor, setCursor] = useState(() => new Date(todayDate.getFullYear(), todayDate.getMonth(), 1));
+  const [selectedKey, setSelectedKey] = useState(() =>
+    formatDateKey(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate())
+  );
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -109,6 +89,28 @@ function Calendar() {
   for (let i = 1; i <= daysInMonth; i++) days.push(i);
   const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const label = cursor.toLocaleString("en-US", { month: "long", year: "numeric" });
+
+  const activityByDate = useMemo(() => {
+    const map = new Map();
+    for (const item of performanceData) {
+      if (item?.date) {
+        map.set(String(item.date).slice(0, 10), {
+          sent: Number(item.sent || 0),
+          opened: Number(item.opened || 0),
+        });
+      }
+    }
+    return map;
+  }, [performanceData]);
+
+  const selectedEntry = selectedKey ? activityByDate.get(selectedKey) : null;
+  const selectedLabel = selectedKey
+    ? new Date(`${selectedKey}T00:00:00`).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "";
 
   return (
     <Card>
@@ -142,21 +144,60 @@ function Calendar() {
           ))}
         </div>
         <div className="grid grid-cols-7 gap-1">
-          {days.map((day, index) => (
-            <button
-              key={index}
-              disabled={!day}
-              className={`aspect-square rounded-md text-sm font-medium transition-colors ${day === today
-                ? "bg-primary text-primary-foreground"
-                : day
-                  ? "text-foreground hover:bg-secondary"
-                  : "invisible"
+          {days.map((day, index) => {
+            const key = day ? formatDateKey(year, month, day) : null;
+            const entry = key ? activityByDate.get(key) : null;
+            const hasActivity = Boolean(entry && (entry.sent > 0 || entry.opened > 0));
+            const isSelected = Boolean(key && key === selectedKey);
+            const isToday = day === today;
+            const tooltipText = entry
+              ? `${key}: Sent ${entry.sent}, Opened ${entry.opened}`
+              : key || "";
+
+            return (
+              <button
+                key={index}
+                type="button"
+                disabled={!day}
+                title={tooltipText}
+                onClick={() => key && setSelectedKey(key)}
+                className={`relative flex aspect-square flex-col items-center justify-center rounded-md text-sm font-medium transition-colors ${
+                  isToday
+                    ? "bg-primary text-primary-foreground"
+                    : isSelected
+                      ? "bg-primary/15 text-primary ring-1 ring-primary/40"
+                      : day
+                        ? "text-foreground hover:bg-secondary"
+                        : "invisible"
                 }`}
-            >
-              {day || ""}
-            </button>
-          ))}
+              >
+                <span>{day || ""}</span>
+                {hasActivity && (
+                  <span
+                    className={`mt-0.5 size-1.5 rounded-full ${
+                      isToday ? "bg-primary-foreground" : "bg-primary"
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
+        {selectedKey && (
+          <div className="mt-3 flex items-center justify-between rounded-md border bg-muted/40 px-2.5 py-1.5 text-xs">
+            <span className="font-medium text-foreground">{selectedLabel}</span>
+            <span className="text-muted-foreground">
+              {selectedEntry && (selectedEntry.sent > 0 || selectedEntry.opened > 0) ? (
+                <>
+                  Sent: <strong className="text-foreground">{selectedEntry.sent}</strong> · Opened:{" "}
+                  <strong className="text-foreground">{selectedEntry.opened}</strong>
+                </>
+              ) : (
+                "No activity"
+              )}
+            </span>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
@@ -178,7 +219,8 @@ function CustomTooltip({ active, payload, label }) {
   return null;
 }
 
-function Dashboard() {
+function Dashboard({ mode = "ase" }) {
+  const isSellbird = mode === "sellbird";
   const navigate = useNavigate();
   const { user } = useAuth();
   const toast = useToast();
@@ -202,6 +244,7 @@ function Dashboard() {
   });
   const [aseLoading, setAseLoading] = useState(true);
   const chart = useChartColors();
+  const chartMotion = useChartMotion();
 
   useEffect(() => {
     prospectingService.getOverview().then(setProspectingOverview).catch(() => { });
@@ -219,7 +262,7 @@ function Dashboard() {
     const loadAsePerf = (silent = false) => {
       if (!silent) setAseLoading(true);
       leadApi
-        .getEmailPerformance(periodDays)
+        .getEmailPerformance(periodDays, isSellbird ? "sellbird" : "ase")
         .then((res) => {
           if (!active) return;
           const d = res?.data || res || {};
@@ -247,7 +290,7 @@ function Dashboard() {
       active = false;
       clearInterval(interval);
     };
-  }, [period]);
+  }, [period, isSellbird]);
 
   const sent = aseEmailPerf.total;
   const delivered = aseEmailPerf.delivered;
@@ -286,99 +329,123 @@ function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Dashboard</h2>
-          <p className="text-sm text-muted-foreground md:text-base">
-            Welcome{user?.fullName ? `, ${user.fullName.split(" ")[0]}` : ""} — your campaigns and tracking from NOVA.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-full border border-border bg-muted/40 p-1">
-            {[
-              { id: "all", label: "All" },
-              { id: "campaigns", label: "Email Campaigns" },
-              { id: "ase", label: "ASE Dashboard" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveView(tab.id)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${activeView === tab.id
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-                  }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+      {isSellbird && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
+              Sellbird Dashboard
+            </h2>
+            <p className="text-sm text-muted-foreground md:text-base">
+              Performance analytics and email tracking for Sellbird-discovered companies.
+            </p>
           </div>
-          <Button variant="outline" onClick={() => navigate("/find-leads")} className="w-full rounded-full sm:w-auto">
-            <Radar className="mr-1.5 size-4 text-primary" />
-            Find Leads
-          </Button>
-          <Button onClick={() => setShowModal(true)} className="w-full rounded-full sm:w-auto">
-            <Plus />
-            Add Email Campaign
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-full border border-border bg-muted/40 p-1">
+              {[
+                { id: "ase", label: "Nova ASE", path: "/dashboard" },
+                { id: "sellbird", label: "Sellbird", path: "/dashboard/sellbird" },
+              ].map((tab) => {
+                const active = tab.id === "sellbird";
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => navigate(tab.path)}
+                    className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${active
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                      }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+            <Button variant="outline" onClick={() => navigate("/sellbird")} className="w-full rounded-full sm:w-auto">
+              Sellbird Setup
+            </Button>
+            <Button variant="outline" onClick={() => navigate("/find-leads")} className="w-full rounded-full sm:w-auto">
+              <Radar className="mr-1.5 size-4 text-primary" />
+              Find Leads
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Card className="cursor-pointer transition hover:border-primary/40" onClick={() => navigate("/find-leads")}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Total Discovered Companies</CardTitle>
-            <Building2 className="size-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">
-              {prospectingOverview?.metrics?.companiesDiscovered ?? 0}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {prospectingOverview?.metrics?.companiesProfiled ?? 0} profiled · {prospectingOverview?.metrics?.buyingSignalsDetected ?? 0} signals
-            </p>
-          </CardContent>
-        </Card>
+      {isSellbird && (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Card className="cursor-pointer transition hover:border-primary/40" onClick={() => navigate("/find-leads")}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-xs font-medium text-muted-foreground">Total Discovered Companies</CardTitle>
+              <Building2 className="size-4 text-primary" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold tabular-nums">
+                <AnimatedNumber value={prospectingOverview?.metrics?.companiesDiscovered ?? 0} />
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {prospectingOverview?.metrics?.companiesProfiled ?? 0} profiled · {prospectingOverview?.metrics?.buyingSignalsDetected ?? 0} signals
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card className="cursor-pointer transition hover:border-primary/40" onClick={() => navigate("/find-leads")}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Qualified Leads</CardTitle>
-            <CheckCircle2 className="size-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">
-              {prospectingOverview?.metrics?.qualifiedProspects ?? 0}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {prospectingOverview?.metrics?.leadsImported ?? 0} imported to NOVA · {prospectingOverview?.metrics?.emailsVerified ?? 0} verified emails
-            </p>
-          </CardContent>
-        </Card>
+          <Card className="cursor-pointer transition hover:border-primary/40" onClick={() => navigate("/find-leads")}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-xs font-medium text-muted-foreground">Qualified Leads</CardTitle>
+              <CheckCircle2 className="size-4 text-primary" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold tabular-nums">
+                <AnimatedNumber value={prospectingOverview?.metrics?.qualifiedProspects ?? 0} />
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {prospectingOverview?.metrics?.leadsImported ?? 0} imported to NOVA · {prospectingOverview?.metrics?.emailsVerified ?? 0} verified emails
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card className="cursor-pointer transition hover:border-primary/40" onClick={() => navigate("/ase/reports")}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Meetings Booked</CardTitle>
-            <CalendarCheck className="size-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{meetingsBooked}</div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {prospectingOverview?.metrics?.activeCampaigns ?? 0} active prospecting campaigns
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+          <Card className="cursor-pointer transition hover:border-primary/40" onClick={() => navigate("/ase/reports")}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-xs font-medium text-muted-foreground">Meetings Booked</CardTitle>
+              <CalendarCheck className="size-4 text-primary" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold tabular-nums"><AnimatedNumber value={meetingsBooked} /></div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {prospectingOverview?.metrics?.activeCampaigns ?? 0} active prospecting campaigns
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {!isSellbird && (
+        <div className="pb-4 border-b border-border/60">
+          <AseDashboard
+            sourceGroup="ase"
+            afterTopCards={
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {statsCards.map((stat) => (
+                  <StatCard key={stat.label} stat={stat} />
+                ))}
+              </div>
+            }
+          />
+        </div>
+      )}
 
       {activeView !== "ase" && (
         <>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {statsCards.map((stat) => (
-              <StatCard key={stat.label} stat={stat} />
-            ))}
-          </div>
+          {isSellbird && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {statsCards.map((stat) => (
+                <StatCard key={stat.label} stat={stat} />
+              ))}
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
             <Card className="min-w-0">
@@ -418,14 +485,14 @@ function Dashboard() {
                       <XAxis dataKey="day" stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} />
                       <YAxis stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} />
                       <RechartsTooltip content={<CustomTooltip />} />
-                      <Area type="monotone" dataKey="sent" name="Sent" stroke={chart.primary} strokeWidth={2} fillOpacity={1} fill="url(#colorSent)" />
-                      <Area type="monotone" dataKey="opened" name="Opened" stroke={chart.dim} strokeWidth={2} fillOpacity={1} fill="url(#colorOpened)" />
+                      <Area {...chartMotion} type="monotone" dataKey="sent" name="Sent" stroke={chart.primary} strokeWidth={2} fillOpacity={1} fill="url(#colorSent)" />
+                      <Area {...chartMotion} type="monotone" dataKey="opened" name="Opened" stroke={chart.dim} strokeWidth={2} fillOpacity={1} fill="url(#colorOpened)" />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
               </CardContent>
             </Card>
-            <Calendar />
+            <Calendar performanceData={performanceData} />
           </div>
 
           <Card className="min-w-0">
@@ -439,8 +506,12 @@ function Dashboard() {
                   <TrendingUp className="size-4 text-primary" />
                   <span className="text-xl font-bold text-primary">{aseEmailPerf.total}</span>
                 </div>
-                <p className="text-xs text-muted-foreground">Total ASE Emails</p>
-                <p className="text-sm font-semibold">{aseEmailPerf.totalLeads} Imported Leads</p>
+                <p className="text-xs text-muted-foreground">
+                  {isSellbird ? "Total Sellbird Emails" : "Total ASE Emails"}
+                </p>
+                <p className="text-sm font-semibold">
+                  {aseEmailPerf.totalLeads} {isSellbird ? "Sellbird Leads" : "Imported Leads"}
+                </p>
               </div>
             </CardHeader>
             <CardContent>
@@ -451,20 +522,14 @@ function Dashboard() {
                     <XAxis dataKey="month" stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} />
                     <YAxis stroke={chart.muted} fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
                     <RechartsTooltip content={<CustomTooltip />} />
-                    <Bar dataKey="emails" name="Sent" fill={chart.primary} radius={[6, 6, 0, 0]} maxBarSize={40} />
-                    <Bar dataKey="opened" name="Opened" fill={chart.dim} radius={[6, 6, 0, 0]} maxBarSize={40} />
+                    <Bar {...chartMotion} dataKey="emails" name="Sent" fill={chart.primary} radius={[6, 6, 0, 0]} maxBarSize={40} />
+                    <Bar {...chartMotion} dataKey="opened" name="Opened" fill={chart.dim} radius={[6, 6, 0, 0]} maxBarSize={40} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </CardContent>
           </Card>
         </>
-      )}
-
-      {activeView !== "campaigns" && (
-        <div className={activeView === "all" ? "pt-4 border-t border-border/60" : ""}>
-          <AseDashboard />
-        </div>
       )}
 
       <CampaignFormDialog

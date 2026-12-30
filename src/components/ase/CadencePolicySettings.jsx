@@ -43,7 +43,7 @@ function WindowEditor({ label, value, onChange }) {
             key={name}
             type="button"
             onClick={() => toggle(day)}
-            className={`rounded-full border px-2.5 py-0.5 text-[11px] ${days.has(day) ? "bg-violet-600 text-white border-violet-600" : "text-muted-foreground border-border"}`}
+            className={`rounded-full border px-2.5 py-0.5 text-[11px] ${days.has(day) ? "bg-primary text-primary-foreground border-primary" : "text-muted-foreground border-border"}`}
           >
             {name}
           </button>

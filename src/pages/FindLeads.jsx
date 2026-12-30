@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../components/dashboardMotion";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -382,7 +383,7 @@ export default function FindLeads() {
             <Building2 className="size-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{metrics.companiesDiscovered ?? 0}</div>
+            <div className="text-2xl font-bold tabular-nums"><AnimatedNumber value={metrics.companiesDiscovered ?? 0} /></div>
             <p className="mt-1 text-xs text-muted-foreground">{metrics.companiesProfiled ?? 0} websites profiled</p>
           </CardContent>
         </Card>
@@ -392,7 +393,7 @@ export default function FindLeads() {
             <Sparkles className="size-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{metrics.buyingSignalsDetected ?? 0}</div>
+            <div className="text-2xl font-bold tabular-nums"><AnimatedNumber value={metrics.buyingSignalsDetected ?? 0} /></div>
             <p className="mt-1 text-xs text-muted-foreground">Evidence-backed site & hiring signals</p>
           </CardContent>
         </Card>
@@ -402,7 +403,7 @@ export default function FindLeads() {
             <UserCheck className="size-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{metrics.decisionMakersFound ?? 0}</div>
+            <div className="text-2xl font-bold tabular-nums"><AnimatedNumber value={metrics.decisionMakersFound ?? 0} /></div>
             <p className="mt-1 text-xs text-muted-foreground">{metrics.emailsVerified ?? 0} verified emails</p>
           </CardContent>
         </Card>
@@ -412,7 +413,7 @@ export default function FindLeads() {
             <CheckCircle2 className="size-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tabular-nums">{metrics.qualifiedProspects ?? 0}</div>
+            <div className="text-2xl font-bold tabular-nums"><AnimatedNumber value={metrics.qualifiedProspects ?? 0} /></div>
             <p className="mt-1 text-xs text-muted-foreground">{metrics.leadsImported ?? 0} imported to NOVA / ASE</p>
           </CardContent>
         </Card>

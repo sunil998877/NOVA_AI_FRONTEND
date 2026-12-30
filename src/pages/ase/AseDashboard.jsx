@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../../components/dashboardMotion";
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -41,7 +42,7 @@ const defaultDashboardMetrics = {
   conversionRate: "0%",
 };
 
-export default function AseDashboard({ compact = false }) {
+export default function AseDashboard({ compact = false, sourceGroup = "all", afterTopCards = null }) {
   const [metrics, setMetrics] = useState(defaultDashboardMetrics);
   const [callbacks, setCallbacks] = useState([]);
   const [leads, setLeads] = useState([]);
@@ -54,10 +55,12 @@ export default function AseDashboard({ compact = false }) {
     async function loadData() {
       setRefreshing(true);
       try {
+        const statsParams = sourceGroup && sourceGroup !== "all" ? { sourceGroup } : {};
+        const leadsParams = { limit: 50, ...(sourceGroup && sourceGroup !== "all" ? { sourceGroup } : {}) };
         const [m, cb, l] = await Promise.all([
-          withTimeout(aseService.getDashboardMetrics().catch(() => null), 4000, null),
+          withTimeout(aseService.getDashboardMetrics(statsParams).catch(() => null), 4000, null),
           withTimeout(aseService.getCallbacks({ overdue: true }).catch(() => ({ items: [] })), 3000, { items: [] }),
-          withTimeout(aseService.getLeads({ limit: 50 }).catch(() => ({ items: [] })), 3500, { items: [] }),
+          withTimeout(aseService.getLeads(leadsParams).catch(() => ({ items: [] })), 3500, { items: [] }),
         ]);
 
         if (!isMounted) return;
@@ -114,7 +117,7 @@ export default function AseDashboard({ compact = false }) {
         socket.off("email_personalization_completed", onQueueEvent);
       }
     };
-  }, []);
+  }, [sourceGroup]);
 
   const pipelineStages = [
     { label: "New", count: metrics.newLeads, color: "bg-blue-500" },
@@ -131,7 +134,7 @@ export default function AseDashboard({ compact = false }) {
       {!compact && (<div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-3xl font-bold tracking-tight">Sales Operations Overview</h1>
+            <h1 className="text-3xl font-bold tracking-tight">Sales Operations Dashboard</h1>
             <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-700 border-emerald-300">
               Autonomous Engine 24/7
             </Badge>
@@ -160,10 +163,10 @@ export default function AseDashboard({ compact = false }) {
         <Card>
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Ingested Leads</CardTitle>
-            <Users className="h-4 w-4 text-blue-500" />
+            <Users className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">{metrics.totalLeads}</div>
+            <div className="text-3xl font-bold"><AnimatedNumber value={metrics.totalLeads} /></div>
             <p className="text-xs text-muted-foreground mt-1">
               Active across CSV / Excel & API Webhook Intake
             </p>
@@ -177,7 +180,7 @@ export default function AseDashboard({ compact = false }) {
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-bold text-amber-600">{metrics.callbacksRequired}</span>
+              <span className="text-3xl font-bold text-amber-600"><AnimatedNumber value={metrics.callbacksRequired} /></span>
               {metrics.overdueCallbacks > 0 && (
                 <span className="text-xs font-semibold text-rose-600">
                   ({metrics.overdueCallbacks} SLA Breached)
@@ -194,7 +197,7 @@ export default function AseDashboard({ compact = false }) {
             <TrendingUp className="h-4 w-4 text-emerald-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-emerald-600">{metrics.conversionRate}</div>
+            <div className="text-3xl font-bold text-emerald-600"><AnimatedNumber value={metrics.conversionRate} /></div>
             <p className="text-xs text-muted-foreground mt-1">
               {metrics.won} Closed Won Deals
             </p>
@@ -204,14 +207,15 @@ export default function AseDashboard({ compact = false }) {
         <Card>
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-medium text-muted-foreground">Voice Connection Rate</CardTitle>
-            <Phone className="h-4 w-4 text-purple-500" />
+            <Phone className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">{metrics.callConnectionRate || "—"}</div>
+            <div className="text-3xl font-bold"><AnimatedNumber value={metrics.callConnectionRate || "—"} /></div>
             <p className="text-xs text-muted-foreground mt-1">Autonomous First Calls</p>
           </CardContent>
         </Card>
       </div>
+      {afterTopCards}
       {!compact && (
         <Card>
           <CardHeader>
@@ -235,7 +239,7 @@ export default function AseDashboard({ compact = false }) {
                     <div className={`w-2 h-2 rounded-full ${stage.color}`} />
                     <span className="text-xs font-medium text-muted-foreground">{stage.label}</span>
                   </div>
-                  <div className="text-2xl font-bold">{stage.count}</div>
+                  <div className="text-2xl font-bold"><AnimatedNumber value={stage.count} /></div>
                 </div>
               ))}
             </div>

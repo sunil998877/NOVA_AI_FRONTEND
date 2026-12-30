@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../../components/dashboardMotion";
 import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -379,7 +380,7 @@ export default function FollowUpDashboard() {
         <Card className="border border-border/80 shadow-sm">
           <CardContent className="p-4">
             <div className="text-xs font-semibold text-muted-foreground">Active Sequences</div>
-            <div className="text-2xl font-bold text-foreground mt-1">{activeCount}</div>
+            <div className="text-2xl font-bold text-foreground mt-1"><AnimatedNumber value={activeCount} /></div>
             <div className="text-[11px] text-emerald-600 mt-0.5">Automated cadence</div>
           </CardContent>
         </Card>
@@ -387,7 +388,7 @@ export default function FollowUpDashboard() {
         <Card className="border border-border/80 shadow-sm">
           <CardContent className="p-4">
             <div className="text-xs font-semibold text-muted-foreground">Paused Sequences</div>
-            <div className="text-2xl font-bold text-amber-600 mt-1">{pausedCount}</div>
+            <div className="text-2xl font-bold text-amber-600 mt-1"><AnimatedNumber value={pausedCount} /></div>
             <div className="text-[11px] text-muted-foreground mt-0.5">Replies or manual pause</div>
           </CardContent>
         </Card>
@@ -395,7 +396,7 @@ export default function FollowUpDashboard() {
         <Card className="border border-border/80 shadow-sm">
           <CardContent className="p-4">
             <div className="text-xs font-semibold text-muted-foreground">Stopped / Suppressed</div>
-            <div className="text-2xl font-bold text-rose-600 mt-1">{stoppedCount}</div>
+            <div className="text-2xl font-bold text-rose-600 mt-1"><AnimatedNumber value={stoppedCount} /></div>
             <div className="text-[11px] text-muted-foreground mt-0.5">DNC, opt-out, or manual stop</div>
           </CardContent>
         </Card>
@@ -403,7 +404,7 @@ export default function FollowUpDashboard() {
         <Card className="border border-border/80 shadow-sm">
           <CardContent className="p-4">
             <div className="text-xs font-semibold text-muted-foreground">Completed Sequences</div>
-            <div className="text-2xl font-bold text-emerald-600 mt-1">{completedCount}</div>
+            <div className="text-2xl font-bold text-emerald-600 mt-1"><AnimatedNumber value={completedCount} /></div>
             <div className="text-[11px] text-muted-foreground mt-0.5">Full 5 touches sent</div>
           </CardContent>
         </Card>

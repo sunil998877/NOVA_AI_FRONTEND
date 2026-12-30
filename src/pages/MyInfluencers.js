@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../components/dashboardMotion";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Mail, Trash2, ExternalLink, Users, Send, Search, CheckCircle2, AlertCircle, Copy, Loader2, UserPlus, Pencil, Check, Tag, Sparkles, Wand2, ChevronDown, ChevronUp, MessageSquare, Phone } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -420,7 +421,7 @@ function MyInfluencers() {
         {stats.map((stat) => (
           <Card key={stat.label}>
             <CardContent className="p-5 text-center">
-              <div className="text-2xl font-bold tabular-nums text-primary md:text-3xl">{stat.value}</div>
+              <div className="text-2xl font-bold tabular-nums text-primary md:text-3xl"><AnimatedNumber value={stat.value} /></div>
               <div className="mt-1 text-sm text-muted-foreground">{stat.label}</div>
             </CardContent>
           </Card>

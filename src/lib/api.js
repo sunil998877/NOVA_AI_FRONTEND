@@ -266,8 +266,12 @@ export const leadApi = {
   draftEmail: (id, body = {}) => api(`/api/leads/${id}/draft-email`, { method: "POST", body }),
   saveDraftEmail: (id, body) => api(`/api/leads/${id}/draft-email`, { method: "PATCH", body }),
   approveDraftEmail: (id) => api(`/api/leads/${id}/draft-email/approve`, { method: "POST", body: {} }),
-  stats: () => api("/api/leads/stats"),
-  getEmailPerformance: (days = 7) => api(`/api/leads/email-performance?days=${Number(days) || 7}`),
+  stats: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return api(`/api/leads/stats${qs ? `?${qs}` : ""}`);
+  },
+  getEmailPerformance: (days = 7, sourceGroup = "all") =>
+    api(`/api/leads/email-performance?days=${Number(days) || 7}&sourceGroup=${encodeURIComponent(sourceGroup || "all")}`),
   getReps: () => api("/api/leads/team-reps"),
   create: (body) => api("/api/leads", { method: "POST", body }),
   listPhoneCountries: () => api("/api/leads/phone/countries"),

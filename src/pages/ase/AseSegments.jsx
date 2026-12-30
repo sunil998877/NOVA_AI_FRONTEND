@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../../components/dashboardMotion";
 import React, { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -71,7 +72,7 @@ export default function AseSegments() {
                   <CardContent>
                     <div className="flex items-center justify-between pt-2 border-t text-sm">
                       <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                        <Users className="w-4 h-4 text-primary" /> {s.leadCount} Matched Leads
+                        <Users className="w-4 h-4 text-primary" /> <AnimatedNumber value={s.leadCount} /> Matched Leads
                       </span>
                       <Button asChild variant="ghost" size="sm">
                         <Link to={segmentLeadsHref(s)}>

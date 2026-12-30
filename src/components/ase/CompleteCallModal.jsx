@@ -146,7 +146,7 @@ export function CompleteCallModal({ callback, isOpen, onClose, onSuccess }) {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400 rounded-lg">
+            <div className="p-2 bg-accent/40 text-primary dark:bg-orange-950/60 dark:text-orange-400 rounded-lg">
               <Phone className="w-5 h-5" />
             </div>
             <div>
@@ -184,7 +184,7 @@ export function CompleteCallModal({ callback, isOpen, onClose, onSuccess }) {
                 {callback.rep_name || callback.assigned_rep_name || "Rep"}
               </span>
             </div>
-            <p className="text-[11px] text-orange-800 dark:text-orange-200 pt-1">
+            <p className="text-[11px] text-primary dark:text-orange-200 pt-1">
               {callState === "dialing" ? "Connecting…" : callHint}
             </p>
           </div>
@@ -210,9 +210,9 @@ export function CompleteCallModal({ callback, isOpen, onClose, onSuccess }) {
           </div>
 
           {requiresReschedule && (
-            <div className="space-y-1.5 bg-orange-50/50 dark:bg-orange-950/20 p-3 rounded-lg border border-orange-200 dark:border-orange-900">
-              <label className="text-xs font-semibold text-orange-900 dark:text-orange-200 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-orange-600" />
+            <div className="space-y-1.5 bg-accent/15 dark:bg-orange-950/20 p-3 rounded-lg border border-primary/20 dark:border-orange-900">
+              <label className="text-xs font-semibold text-primary dark:text-orange-200 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-primary" />
                 Next Callback Date & Time <span className="text-rose-500">*</span>
               </label>
               <Input
@@ -256,7 +256,7 @@ export function CompleteCallModal({ callback, isOpen, onClose, onSuccess }) {
               type="submit"
               size="sm"
               disabled={submitting}
-              className="bg-orange-600 hover:bg-orange-700 active:bg-orange-800 text-white font-semibold text-xs gap-1.5"
+              className="bg-primary hover:bg-primary/90 active:bg-primary/80 text-primary-foreground font-semibold text-xs gap-1.5"
             >
               {submitting ? (
                 <>

@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../../components/dashboardMotion";
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -328,19 +329,19 @@ export default function AseLeadImport() {
             <div className="grid grid-cols-4 gap-4">
               <div className="p-3 border rounded-lg text-center">
                 <span className="text-xs text-muted-foreground block">New Leads</span>
-                <span className="text-2xl font-bold text-emerald-600">{summary.created}</span>
+                <span className="text-2xl font-bold text-emerald-600"><AnimatedNumber value={summary.created} /></span>
               </div>
               <div className="p-3 border rounded-lg text-center">
                 <span className="text-xs text-muted-foreground block">Updated</span>
-                <span className="text-2xl font-bold text-blue-600">{summary.updated}</span>
+                <span className="text-2xl font-bold text-blue-600"><AnimatedNumber value={summary.updated} /></span>
               </div>
               <div className="p-3 border rounded-lg text-center">
                 <span className="text-xs text-muted-foreground block">Skipped</span>
-                <span className="text-2xl font-bold text-slate-500">{summary.skipped}</span>
+                <span className="text-2xl font-bold text-slate-500"><AnimatedNumber value={summary.skipped} /></span>
               </div>
               <div className="p-3 border rounded-lg text-center">
                 <span className="text-xs text-muted-foreground block">Failed / DNC</span>
-                <span className="text-2xl font-bold text-rose-500">{summary.failed || 0}</span>
+                <span className="text-2xl font-bold text-rose-500"><AnimatedNumber value={summary.failed || 0} /></span>
               </div>
             </div>
 

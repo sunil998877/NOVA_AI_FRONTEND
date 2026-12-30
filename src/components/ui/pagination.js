@@ -43,12 +43,12 @@ export function SegmentedPagination({
       aria-label="Pagination"
       className={`flex items-center justify-center py-0.5 ${className}`}
     >
-      <div className="inline-flex items-stretch overflow-hidden rounded-xl border border-orange-400/80 dark:border-orange-500/50 divide-x divide-orange-300/80 dark:divide-orange-500/40 shadow-sm select-none bg-white dark:bg-card">
+      <div className="inline-flex items-stretch overflow-hidden rounded-xl border border-border dark:border-orange-500/50 divide-x divide-border dark:divide-orange-500/40 shadow-sm select-none bg-card">
         <button
           type="button"
           onClick={handlePrev}
           disabled={!effectiveHasPrev}
-          className="flex items-center justify-center gap-1 bg-white dark:bg-card hover:bg-orange-50 dark:hover:bg-orange-950/30 active:bg-orange-100 text-[#f97316] dark:text-orange-400 px-3.5 h-[38px] text-sm font-bold transition-colors disabled:text-orange-300 dark:disabled:text-orange-400/30 disabled:hover:bg-transparent disabled:cursor-not-allowed cursor-pointer"
+          className="flex items-center justify-center gap-1 bg-card hover:bg-accent/40 dark:hover:bg-orange-950/30 active:bg-accent text-foreground dark:text-orange-400 px-3.5 h-[38px] text-sm font-bold transition-colors disabled:text-muted-foreground/60 dark:disabled:text-orange-400/30 disabled:hover:bg-transparent disabled:cursor-not-allowed cursor-pointer"
         >
           <ChevronLeft className="size-4 stroke-[2.5]" />
           <span>Prev</span>
@@ -59,7 +59,7 @@ export function SegmentedPagination({
             return (
               <span
                 key={`ellipsis-${index}`}
-                className="flex items-center justify-center bg-white dark:bg-card text-orange-400 px-3.5 h-[38px] text-sm font-normal cursor-default select-none"
+                className="flex items-center justify-center bg-card text-muted-foreground px-3.5 h-[38px] text-sm font-normal cursor-default select-none"
               >
                 …
               </span>
@@ -76,8 +76,8 @@ export function SegmentedPagination({
               aria-current={isCurrent ? "page" : undefined}
               className={`flex items-center justify-center h-[38px] text-sm font-bold transition-colors min-w-[42px] px-3.5 ${
                 isCurrent
-                  ? "bg-[#f97316] text-white shadow-inner shadow-orange-600/20"
-                  : "bg-white dark:bg-card hover:bg-orange-50 dark:hover:bg-orange-950/30 active:bg-orange-100 text-[#f97316] dark:text-orange-400 cursor-pointer"
+                  ? "bg-primary text-primary-foreground shadow-inner shadow-primary/10"
+                  : "bg-card hover:bg-accent/40 dark:hover:bg-orange-950/30 active:bg-accent text-foreground dark:text-orange-400 cursor-pointer"
               }`}
             >
               {typeof item === "number" ? item.toLocaleString() : item}
@@ -89,7 +89,7 @@ export function SegmentedPagination({
           type="button"
           onClick={handleNext}
           disabled={!effectiveHasNext}
-          className="flex items-center justify-center gap-1 bg-white dark:bg-card hover:bg-orange-50 dark:hover:bg-orange-950/30 active:bg-orange-100 text-[#f97316] dark:text-orange-400 px-3.5 h-[38px] text-sm font-bold transition-colors disabled:text-orange-300 dark:disabled:text-orange-400/30 disabled:hover:bg-transparent disabled:cursor-not-allowed cursor-pointer"
+          className="flex items-center justify-center gap-1 bg-card hover:bg-accent/40 dark:hover:bg-orange-950/30 active:bg-accent text-foreground dark:text-orange-400 px-3.5 h-[38px] text-sm font-bold transition-colors disabled:text-muted-foreground/60 dark:disabled:text-orange-400/30 disabled:hover:bg-transparent disabled:cursor-not-allowed cursor-pointer"
         >
           <span>Next</span>
           <ChevronRight className="size-4 stroke-[2.5]" />

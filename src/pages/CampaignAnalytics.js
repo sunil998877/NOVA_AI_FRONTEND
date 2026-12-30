@@ -1,3 +1,4 @@
+import { AnimatedNumber, useChartMotion } from "../components/dashboardMotion";
 import React, { useMemo, useState } from "react";
 import {
   Area,
@@ -30,6 +31,7 @@ const PAGE_SIZE = 10;
 
 function CampaignAnalytics() {
   const chart = useChartColors();
+  const chartMotion = useChartMotion();
   const { campaigns, mails, stats, loading, error } = useWorkspaceData();
   const [page, setPage] = useState(1);
 
@@ -88,7 +90,7 @@ function CampaignAnalytics() {
               <item.icon className="size-4 text-primary" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold tabular-nums">{item.value}</div>
+              <div className="text-2xl font-bold tabular-nums"><AnimatedNumber value={item.value} /></div>
               <p className="mt-1 text-xs text-primary">{item.change}</p>
             </CardContent>
           </Card>
@@ -121,7 +123,7 @@ function CampaignAnalytics() {
                       borderRadius: 8,
                     }}
                   />
-                  <Area type="monotone" dataKey="opens" stroke={chart.primary} fill="url(#opensFill)" strokeWidth={2} />
+                  <Area {...chartMotion} type="monotone" dataKey="opens" stroke={chart.primary} fill="url(#opensFill)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -147,7 +149,7 @@ function CampaignAnalytics() {
                       borderRadius: 8,
                     }}
                   />
-                  <Bar dataKey="value" fill={chart.primary} radius={[6, 6, 0, 0]} maxBarSize={48} />
+                  <Bar {...chartMotion} dataKey="value" fill={chart.primary} radius={[6, 6, 0, 0]} maxBarSize={48} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

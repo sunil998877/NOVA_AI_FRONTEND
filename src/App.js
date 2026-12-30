@@ -3,13 +3,14 @@ import { Routes, Route, Outlet, Navigate, useLocation } from "react-router-dom";
 import { SidebarInset, SidebarProvider } from "./components/ui/sidebar";
 import AppSidebar from "./components/AppSidebar";
 import SiteHeader from "./components/SiteHeader";
+import { DashboardContent } from "./components/dashboardMotion";
 import { useAuth } from "./lib/AuthContext";
 import { canOpenAdmin } from "./lib/roles";
 import { applyTheme, getTheme } from "./lib/theme";
 import LoadingScreen from "./components/LoadingScreen";
 import TopProgressBar from "./components/TopProgressBar";
 import { collabApi } from "./lib/api";
-import { RequireOnboardingComplete, RequireOnboardingIncomplete } from "./routes/ProtectedRoutes";
+import { RequireOnboardingComplete } from "./routes/ProtectedRoutes";
 
 const Landing = lazy(() => import("./pages/Landing"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -62,25 +63,42 @@ function ScrollToTop() {
   return null;
 }
 
-function AppShell() {
-  return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset className="min-w-0 flex-1 overflow-x-hidden">
-        <SiteHeader />
-        <div className="flex min-h-0 flex-1 min-w-0 flex-col gap-4 p-4 pt-4 md:p-6 lg:p-8 overflow-x-hidden">
-          <Outlet />
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
-  );
+// The public site has its own theme. Only persist the dashboard preference here.
+const DASHBOARD_THEME_KEY = "nova-dashboard-theme";
+
+function useDashboardTheme() {
+  const [theme, setTheme] = useState(() => {
+    try {
+      return window.localStorage.getItem(DASHBOARD_THEME_KEY) === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  });
+
+  function toggleDashboardTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    try {
+      window.localStorage.setItem(DASHBOARD_THEME_KEY, next);
+    } catch {
+      // Switching still works when browser storage is disabled.
+    }
+  }
+
+  return [theme, toggleDashboardTheme];
 }
 
-function RequireAuth() {
+function AppShell({ theme, onToggleTheme }) {
   return (
-    <RequireOnboardingComplete>
-      <AppShell />
-    </RequireOnboardingComplete>
+    <SidebarProvider className="nova-workspace-colors" data-dashboard-theme={theme}>
+      <AppSidebar />
+      <SidebarInset className="min-w-0 flex-1 overflow-x-hidden">
+        <SiteHeader theme={theme} onToggleTheme={onToggleTheme} />
+        <Suspense fallback={<span role="status" className="sr-only">Loading page...</span>}>
+          <DashboardContent />
+        </Suspense>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }
 
@@ -97,6 +115,7 @@ function RequireAseAdmin() {
 }
 
 function App() {
+  const [theme, toggleDashboardTheme] = useDashboardTheme();
   const isCollab = typeof window !== "undefined" && window.location.pathname.startsWith("/collab/");
   const [initialLoading, setInitialLoading] = useState(true);
 
@@ -137,15 +156,19 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/update-password" element={<UpdatePassword />} />
         <Route path="/collab/:token" element={<CreatorCollabPortal />} />
-        <Route element={<RequireOnboardingIncomplete />}>
-          <Route path="/onboarding" element={<OnboardingPage />} />
-        </Route>
         <Route element={<RequireAuthBare />}>
           <Route path="/chat" element={<Chat />} />
           <Route path="/chat/:id" element={<Chat />} />
+          <Route path="/sellbird" element={<OnboardingPage theme={theme} />} />
+          <Route path="/onboarding" element={<Navigate to="/sellbird" replace />} />
         </Route>
-        <Route element={<RequireAuth />}>
-          <Route path="/dashboard" element={<Dashboard />} />
+        <Route element={
+          <RequireOnboardingComplete>
+            <AppShell theme={theme} onToggleTheme={toggleDashboardTheme} />
+          </RequireOnboardingComplete>
+        }>
+          <Route path="/dashboard" element={<Dashboard mode="ase" />} />
+          <Route path="/dashboard/sellbird" element={<Dashboard mode="sellbird" />} />
           <Route path="/dashboard-view" element={<DashboardView />} />
           <Route path="/campaigns" element={<Campaigns />} />
           <Route path="/campaign-analytics" element={<CampaignAnalytics />} />

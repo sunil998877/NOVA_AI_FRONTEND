@@ -270,7 +270,7 @@ export default function AseSettings() {
         <CardContent className="space-y-4">
           <div className="p-4 border rounded-lg flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-50 dark:bg-blue-950/40 rounded text-blue-600">
+              <div className="p-2 bg-accent/30 dark:bg-blue-950/40 rounded text-primary">
                 <Mail className="w-5 h-5" />
               </div>
               <div>
@@ -285,7 +285,7 @@ export default function AseSettings() {
 
           <div className="p-4 border rounded-lg flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-purple-50 dark:bg-purple-950/40 rounded text-purple-600">
+              <div className="p-2 bg-accent/30 dark:bg-purple-950/40 rounded text-primary">
                 <Phone className="w-5 h-5" />
               </div>
               <div>

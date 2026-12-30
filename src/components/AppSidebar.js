@@ -30,6 +30,7 @@ import {
   BookOpen,
   ClipboardCheck,
   Radar,
+  Sparkles,
 } from "lucide-react";
 import {
   Sidebar,
@@ -64,11 +65,11 @@ import { cn } from "../lib/utils";
 const navGroups = [
   {
     id: "overview",
-    label: "OVERVIEW",
+    label: "DASHBOARD",
     icon: PanelsTopLeft,
     items: [
-      { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { path: "/dashboard-view", label: "Dashboard View", icon: PanelsTopLeft },
+      { path: "/dashboard", label: "Sales Operations", icon: LayoutDashboard },
+      { path: "/dashboard/sellbird", label: "Sellbird", icon: Radar },
     ],
   },
   {
@@ -101,6 +102,14 @@ const navGroups = [
       { path: "/ase/compliance", label: "Compliance & DNC", icon: ShieldCheck, adminOnly: true },
       { path: "/ase/playbook", label: "Sales Playbook", icon: BookOpen, adminOnly: true },
       { path: "/ase/settings", label: "ASE Settings", icon: Settings, adminOnly: true },
+    ],
+  },
+  {
+    id: "sellbird",
+    label: "SELLBIRD",
+    icon: Sparkles,
+    items: [
+      { path: "/sellbird", label: "Sellbird", icon: Sparkles },
     ],
   },
   {
@@ -155,8 +164,8 @@ function AppSidebar(props) {
   const prevCountsRef = useRef({ approvals: null, replies: null });
   const isAdmin = canOpenAdmin(user?.role);
   const { socket } = useSocket();
-  const { state } = useSidebar();
-  const isCollapsed = state === "collapsed";
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  const isCollapsed = !isMobile && state === "collapsed";
 
   const displayName = user?.fullName || "NOVA user";
   const displayEmail = user?.email || "signed in";
@@ -178,7 +187,7 @@ function AppSidebar(props) {
       return (
         location.pathname === path ||
         (path === "/chat" && location.pathname.startsWith("/chat")) ||
-        (path === "/dashboard" && location.pathname === "/") ||
+        (path === "/dashboard" && (location.pathname === "/" || location.pathname === "/dashboard")) ||
         (path === "/message-crafting" && location.pathname === "/message-crafter") ||
         (path === "/ase/leads" && location.pathname.startsWith("/ase/leads/"))
       );
@@ -194,6 +203,7 @@ function AppSidebar(props) {
     return {
       overview: true,
       lead_management: true,
+      sellbird: true,
       meetings: true,
       ai_prospecting: true,
       sales_engine: true,
@@ -368,7 +378,7 @@ function AppSidebar(props) {
                       isActive={hasActiveItem}
                       onClick={() => toggleGroup(group.id)}
                     >
-                      <group.icon className="size-4 text-neutral-700 dark:text-neutral-300" />
+                      <group.icon className="size-4 text-sidebar-foreground dark:text-neutral-300" />
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 </SidebarMenu>
@@ -381,13 +391,13 @@ function AppSidebar(props) {
               <button
                 type="button"
                 onClick={() => toggleGroup(group.id)}
-                className="flex w-full items-center justify-between px-3 py-2 text-xs font-bold uppercase tracking-wider text-neutral-800 dark:text-neutral-200 hover:text-black dark:hover:text-white hover:bg-neutral-100/70 dark:hover:bg-neutral-800/40 transition-colors rounded-md group"
+                className="flex w-full items-center justify-between px-3 py-2 text-xs font-bold uppercase tracking-wider text-sidebar-foreground dark:text-neutral-200 hover:text-sidebar-accent-foreground dark:hover:text-white hover:bg-sidebar-accent dark:hover:bg-neutral-800/40 transition-colors rounded-md group"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <group.icon className="size-4 shrink-0 text-neutral-700 dark:text-neutral-300 group-hover:text-neutral-900 dark:group-hover:text-white transition-colors" />
+                  <group.icon className="size-4 shrink-0 text-sidebar-foreground dark:text-neutral-300 group-hover:text-sidebar-accent-foreground dark:group-hover:text-white transition-colors" />
                   <span className="truncate">{group.label}</span>
                 </div>
-                <span className="text-neutral-500 dark:text-neutral-400 group-hover:text-neutral-800 dark:group-hover:text-neutral-200 shrink-0 ml-1 transition-transform duration-200">
+                <span className="text-muted-foreground dark:text-neutral-400 group-hover:text-sidebar-foreground dark:group-hover:text-neutral-200 shrink-0 ml-1 transition-transform duration-200">
                   {isOpen ? (
                     <ChevronUp className="size-3.5 stroke-[2.25]" />
                   ) : (
@@ -405,26 +415,19 @@ function AppSidebar(props) {
                       <button
                         key={item.path}
                         type="button"
-                        onClick={() => navigate(item.path)}
+                        onClick={() => {
+                          if (isMobile) setOpenMobile(false);
+                          navigate(item.path);
+                        }}
                         aria-current={isActive ? "page" : undefined}
                         className={cn(
-                          "flex w-[calc(100%-1rem)] text-left items-center justify-between mx-2 px-3 py-2 text-[13.5px] transition-all rounded-xl cursor-pointer",
+                          "flex w-[calc(100%-1rem)] text-left items-center justify-between mx-2 pl-7 pr-3 py-2 text-[13.5px] transition-all rounded-xl cursor-pointer",
                           isActive
-                            ? "bg-[#faeee9] dark:bg-orange-950/40 text-[#9a3412] dark:text-[#ff9270] font-semibold shadow-none"
-                            : "text-sidebar-foreground/80 hover:text-foreground hover:bg-muted/40 font-normal"
+                            ? "bg-sidebar-primary text-sidebar-primary-foreground font-semibold shadow-none"
+                            : "text-sidebar-foreground/80 hover:text-sidebar-accent-foreground hover:bg-sidebar-accent font-normal"
                         )}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {item.icon && (
-                            <item.icon
-                              className={cn(
-                                "size-4 shrink-0 transition-colors",
-                                isActive
-                                  ? "text-[#9a3412] dark:text-[#ff9270]"
-                                  : "text-sidebar-foreground/75"
-                              )}
-                            />
-                          )}
+                        <div className="flex items-center min-w-0">
                           <span className="truncate">{item.label}</span>
                         </div>
                         {item.path === "/ase/approvals" && pendingCounts.approvals > 0 && (

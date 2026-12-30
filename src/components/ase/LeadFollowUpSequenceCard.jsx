@@ -510,10 +510,10 @@ export default function LeadFollowUpSequenceCard({ lead, refreshKey = 0, onUpdat
 
   return (
     <>
-      <div className="bg-white dark:bg-card border border-slate-200/90 dark:border-border rounded-2xl shadow-xs overflow-hidden">
+      <div className="bg-card border border-slate-200/90 dark:border-border rounded-2xl shadow-xs overflow-hidden">
         <div className="p-5 sm:p-6">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#FFF2EB] text-[#EA580C] flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-accent/30 text-accent-foreground flex items-center justify-center shrink-0">
               {isCadenceMode ? <Phone className="w-6 h-6 stroke-[1.8]" /> : <CalendarClock className="w-6 h-6 stroke-[1.8]" />}
             </div>
             <div className="flex-1 min-w-0">
@@ -542,9 +542,9 @@ export default function LeadFollowUpSequenceCard({ lead, refreshKey = 0, onUpdat
                 type="button"
                 onClick={handlePause}
                 disabled={actionLoading}
-                className="bg-[#FFF2EB] hover:bg-[#FFE6D8] text-[#EA580C] border border-[#FDBA74]/70 rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                className="bg-accent/30 hover:bg-accent text-accent-foreground border border-primary/20 rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
               >
-                <Pause className="w-4 h-4 fill-[#EA580C] text-[#EA580C]" />
+                <Pause className="w-4 h-4 fill-accent-foreground text-accent-foreground" />
                 <span>Pause</span>
               </button>
             )}
@@ -566,9 +566,9 @@ export default function LeadFollowUpSequenceCard({ lead, refreshKey = 0, onUpdat
                 type="button"
                 onClick={handleEnroll}
                 disabled={actionLoading || (isCadenceMode && !lead?.phone && !lead?.phone_e164)}
-                className="bg-[#FFF2EB] hover:bg-[#FFE6D8] text-[#EA580C] border border-[#FDBA74]/70 rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                className="bg-accent/30 hover:bg-accent text-accent-foreground border border-primary/20 rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
               >
-                <Play className="w-4 h-4 fill-[#EA580C] text-[#EA580C]" />
+                <Play className="w-4 h-4 fill-accent-foreground text-accent-foreground" />
                 <span>{isCadenceMode ? (display.enrollment ? "Start New Cadence" : "Start Cadence") : "Enroll in Follow-Up"}</span>
               </button>
             )}
@@ -581,7 +581,7 @@ export default function LeadFollowUpSequenceCard({ lead, refreshKey = 0, onUpdat
                   setStopModalOpen(true);
                 }}
                 disabled={actionLoading}
-                className="bg-white dark:bg-card hover:bg-slate-50 dark:hover:bg-muted text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-border rounded-xl px-4 py-2 text-sm font-medium flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                className="bg-card hover:bg-accent/30 dark:hover:bg-muted text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-border rounded-xl px-4 py-2 text-sm font-medium flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
               >
                 <span className="w-4 h-4 rounded-full border-2 border-slate-700 dark:border-slate-300 flex items-center justify-center shrink-0">
                   <span className="w-1.5 h-1.5 rounded-[1px] bg-slate-700 dark:bg-slate-300" />

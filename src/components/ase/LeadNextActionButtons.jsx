@@ -103,14 +103,14 @@ export default function LeadNextActionButtons({
         type="button"
         disabled={updating || doNotContact}
         onClick={handlePrimary}
-        className="px-4 py-2 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs sm:text-sm font-semibold shadow-xs disabled:opacity-50 transition-colors"
+        className="px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs sm:text-sm font-semibold shadow-xs disabled:opacity-50 transition-colors"
       >
         {updating ? "Saving..." : label}
       </button>
       <button
         type="button"
         onClick={() => onPreview?.()}
-        className="px-4 py-2 rounded-xl border border-gray-300 dark:border-border bg-white dark:bg-card text-xs sm:text-sm font-medium text-gray-800 dark:text-foreground hover:bg-gray-50 dark:hover:bg-muted/50 shadow-xs transition-colors"
+        className="px-4 py-2 rounded-xl border border-border dark:border-border bg-card text-xs sm:text-sm font-medium text-foreground dark:text-foreground hover:bg-accent/40 dark:hover:bg-muted/50 shadow-xs transition-colors"
       >
         {mode === "AI_RECOMMENDED" ? "Preview / Edit" : "Preview draft"}
       </button>
@@ -119,7 +119,7 @@ export default function LeadNextActionButtons({
           type="button"
           disabled={updating || doNotContact}
           onClick={handleHold}
-          className="px-4 py-2 rounded-xl border border-gray-300 dark:border-border bg-white dark:bg-card text-xs sm:text-sm font-medium text-gray-800 dark:text-foreground hover:bg-gray-50 dark:hover:bg-muted/50 shadow-xs disabled:opacity-50 transition-colors"
+          className="px-4 py-2 rounded-xl border border-border dark:border-border bg-card text-xs sm:text-sm font-medium text-foreground dark:text-foreground hover:bg-accent/40 dark:hover:bg-muted/50 shadow-xs disabled:opacity-50 transition-colors"
         >
           Hold
         </button>

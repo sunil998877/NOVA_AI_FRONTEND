@@ -33,7 +33,7 @@ export function AutonomousCallButton({
           type="button"
           disabled={blocked}
           onClick={onClick}
-          className={`h-10 px-4 rounded-xl bg-[#f0edff] hover:bg-[#e4ddff] text-[#5b21b6] text-sm font-medium transition-colors disabled:opacity-50 ${className}`}
+          className={`h-10 px-4 rounded-xl bg-accent/30 hover:bg-accent text-accent-foreground text-sm font-medium transition-colors disabled:opacity-50 ${className}`}
         >
           Autonomous call
         </button>

@@ -1,0 +1,40 @@
+@keyframes nova-dashboard-enter {
+  from {
+    opacity: 0;
+    translate: 0 var(--rise, 12px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nova-dashboard-page {
+    & :is(h1, h2) {
+      --rise: 6px;
+      animation: nova-dashboard-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    /* Rows can mount well after the page does. Limit the delay for long lists. */
+    & :is(.border.bg-card, .border.text-card-foreground, tbody > tr):not(.animate-pulse) {
+      --step: 0;
+      --interval: 55ms;
+      animation: nova-dashboard-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation-delay: calc(45ms + var(--step) * var(--interval));
+
+      &:nth-child(2) { --step: 1; }
+      &:nth-child(3) { --step: 2; }
+      &:nth-child(4) { --step: 3; }
+      &:nth-child(5) { --step: 4; }
+      &:nth-child(n + 6) { --step: 5; }
+
+      &:is(tr) {
+        --rise: 0px;
+        --interval: 26ms;
+        animation-duration: 300ms;
+
+        &:nth-child(7) { --step: 6; }
+        &:nth-child(8) { --step: 7; }
+        &:nth-child(9) { --step: 8; }
+        &:nth-child(n + 10) { --step: 9; }
+      }
+    }
+  }
+}
