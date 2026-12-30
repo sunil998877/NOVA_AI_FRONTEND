@@ -13,7 +13,23 @@ export default function Navigation() {
             className="logo logo-in-nav w--current"
           >
             <span className="mark mark-in-logo">
-              <img src="/evokeAI-CeoHK4ck.png" width="500" height="500" alt="" />
+              <svg viewBox="436 259 394 464" aria-hidden="true" fill="currentColor">
+                <defs>
+                  <linearGradient id="nova-nav-highlight" x1="0" y1="1" x2=".65" y2="0">
+                    <stop stopColor="#00c6e0" />
+                    <stop offset=".55" stopColor="#10e3ce" />
+                    <stop offset="1" stopColor="#69fac9" />
+                  </linearGradient>
+                </defs>
+                <path d="M436 377 627 259 644 270V324L687 297 706 309V389L587 462V505L692 441 708 451V502L753 474 769 484V534L813 507 829 517V600L637 723 436 599Z" />
+                <path
+                  fill="url(#nova-nav-highlight)"
+                  d="M466 388 619 294V338L501 411V565L519 576 683 475V516L523 616 466 581Z
+                     M526 426 682 329V371L561 446V521L526 542Z
+                     M603 596 744 509V549L636 616Z
+                     M547 631 579 611 636 646 804 542V584L638 687Z"
+                />
+              </svg>
               <span className="word word-in-logo">NOVA AI</span>
             </span>
           </a>

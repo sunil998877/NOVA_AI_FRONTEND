@@ -3586,22 +3586,20 @@ figcaption {
   margin-top: 12px;
   padding: 4px 5px 0;
   overflow: hidden;
-  border-radius: 12px;
-  background-color: var(--_colors---ink);
+  color: #000;
   transition: margin .5s cubic-bezier(.22, 1, .36, 1);
 }
 
-.mark.mark-in-logo img {
-  /* Show only the symbol above the original lettering. */
+.mark.mark-in-logo svg {
   display: block;
-  width: 100%;
-  height: calc(var(--logo-size) * 0.72);
-  object-fit: cover;
-  object-position: top;
+  width: auto;
+  height: calc(var(--logo-size) * 0.69);
+  margin: 0 auto;
 }
 
 .word.word-in-logo {
   display: block;
+  margin-top: calc(var(--logo-size) * 0.06);
   height: calc(var(--logo-size) * 0.28);
   max-height: 20px;
   overflow: hidden;
@@ -3609,9 +3607,7 @@ figcaption {
   letter-spacing: 0.04em;
   text-align: center;
   white-space: nowrap;
-  background-image: var(--nova-primary-gradient);
-  background-clip: text;
-  color: transparent;
+  color: inherit;
 }
 
 .nav-links {
