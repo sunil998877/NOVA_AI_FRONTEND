@@ -206,7 +206,7 @@ export default function NextBestActionCard({
             {[
               { key: "EMAIL", label: "Email", value: emailPct, bar: "bg-primary", text: "text-primary" },
               { key: "WAIT", label: "Wait", value: waitPct, bar: "bg-[#d97706]", text: "text-[#d97706]" },
-              { key: "CALL", label: "AI voice call", value: callPct, bar: "bg-accent", text: "text-accent-foreground" },
+              { key: "CALL", label: "AI voice call", value: callPct, bar: "bg-accent-foreground", text: "text-accent-foreground" },
             ].map((row) => {
               const isWinner = nba.rightWinner === row.key && hasData;
               return (

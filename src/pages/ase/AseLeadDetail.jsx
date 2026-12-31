@@ -378,7 +378,7 @@ export default function AseLeadDetail() {
 
   return (
     <div className="flex flex-col gap-4 w-full min-w-0">
-      <div className="rounded-2xl border border-gray-200/90 dark:border-border bg-card px-6 py-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 w-full">
+      <div className="rounded-2xl bg-card px-6 py-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 w-full">
         <div className="flex items-center gap-4 min-w-0">
           <div className="w-12 h-12 rounded-full bg-accent text-accent-foreground font-semibold flex items-center justify-center text-base shrink-0">
             {initials}
