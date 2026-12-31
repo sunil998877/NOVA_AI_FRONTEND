@@ -196,6 +196,10 @@
 
   /* Light mode already uses the original Tailwind status colors. */
   :root:has(.nova-workspace-colors:not([data-dashboard-theme="light"])) {
+    & :is(.text-blue-950, .text-emerald-950, .text-rose-950) {
+      color: hsl(var(--foreground));
+    }
+
     & :is(.bg-slate-50, .bg-slate-50\/30, .bg-slate-50\/80, .bg-slate-100,
            .bg-slate-100\/70, .bg-slate-200, .hover\:bg-gray-50:hover, .hover\:bg-slate-200:hover) {
       background-color: hsl(var(--muted));
