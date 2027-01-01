@@ -84,7 +84,7 @@ export default function AseReports() {
         <p className="text-sm text-rose-600">Live metrics could not be loaded. Empty values are shown — no placeholder numbers.</p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="dashboard-summary grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground">Speed to Lead</CardTitle>

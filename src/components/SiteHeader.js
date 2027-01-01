@@ -34,7 +34,7 @@ const pageMeta = {
   "/leads": { title: "Lead Management", section: "Lead Management" },
   "/ase/dashboard": { title: "Sales Overview", section: "Sales Engine" },
   "/ase/leads": { title: "Lead Store", section: "Sales Engine" },
-  "/ase/pipeline": { title: "Pipeline Kanban", section: "Sales Engine" },
+  "/ase/pipeline": { title: "Sales Pipeline", section: "Sales Engine" },
   "/ase/calls": { title: "Calling & Dialer", section: "Sales Engine" },
   "/ase/segments": { title: "Lead Segments", section: "Sales Engine" },
   "/ase/reports": { title: "ASE Reports", section: "Sales Engine" },
@@ -58,11 +58,30 @@ const pageMeta = {
   "/find-leads": { title: "Find Leads", section: "Lead Management" },
 };
 
+const darkPageMeta = {
+  "/dashboard/sellbird": { title: "Sellbird", section: "Dashboard" },
+  "/email-accounts": { title: "Email Accounts", section: "Email" },
+  "/meetings": { title: "Meetings", section: "Overview" },
+  "/ase/callbacks": { title: "Callbacks Queue", section: "Sales Engine" },
+  "/ase/cadence": { title: "Cadence Queue", section: "Sales Engine" },
+  "/ase/replies": { title: "Reply Approvals", section: "Sales Engine" },
+  "/ase/approvals": { title: "Action Approvals", section: "Sales Engine" },
+  "/ase/team-console": { title: "Team Console", section: "Sales Engine" },
+  "/ase/settings/integrations": { title: "Integrations", section: "ASE Settings" },
+  "/ase/follow-ups": { title: "Cold Follow-Ups", section: "Sales Engine" },
+  "/follow-ups": { title: "Cold Follow-Ups", section: "Sales Engine" },
+  "/leads": { title: "Lead Operations", section: "Lead Management" },
+};
+
 function SiteHeader({ theme, onToggleTheme }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const meta = pageMeta[location.pathname] || { title: "Dashboard", section: "Overview" };
+  const { pathname } = location;
+  const darkMeta = darkPageMeta[pathname] || (!pageMeta[pathname] && pathname.startsWith("/ase/leads/")
+    ? { title: "Lead Details", section: "Lead Store" }
+    : null);
+  const meta = (theme === "dark" && darkMeta) || pageMeta[pathname] || { title: "Dashboard", section: "Overview" };
   const today = new Date().toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",

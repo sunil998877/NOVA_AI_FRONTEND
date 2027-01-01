@@ -359,7 +359,7 @@ export default function Leads() {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="dashboard-summary grid gap-4 md:grid-cols-4">
         <Card
           role="button"
           tabIndex={0}

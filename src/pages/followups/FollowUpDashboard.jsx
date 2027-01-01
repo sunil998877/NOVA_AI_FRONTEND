@@ -376,7 +376,7 @@ export default function FollowUpDashboard() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="dashboard-summary grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Card className="border border-border/80 shadow-sm">
           <CardContent className="p-4">
             <div className="text-xs font-semibold text-muted-foreground">Active Sequences</div>

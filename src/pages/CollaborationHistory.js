@@ -318,7 +318,7 @@ function CollaborationHistory() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="dashboard-summary grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Card>
           <CardContent className="p-4">
             <div className="text-xs font-medium text-muted-foreground">Total Outreaches</div>
