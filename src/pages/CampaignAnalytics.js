@@ -82,7 +82,7 @@ function CampaignAnalytics() {
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="dashboard-summary grid grid-cols-1 gap-4 sm:grid-cols-3">
         {kpis.map((item) => (
           <Card key={item.label}>
             <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">

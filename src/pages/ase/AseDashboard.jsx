@@ -10,10 +10,7 @@ import {
   Activity,
   ArrowUpRight,
   Phone,
-  Mail,
-  ShieldCheck,
   ChevronRight,
-  AlertCircle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
@@ -129,13 +126,16 @@ export default function AseDashboard({ compact = false, sourceGroup = "all", aft
     { label: "Lost", count: metrics.lost, color: "bg-slate-400" },
   ];
 
+  // Callback counts can overlap lead statuses. Compare counts on one scale, not as shares of a total.
+  const largestStage = Math.max(1, ...pipelineStages.map((stage) => stage.count));
+
   return (
-    <div className="flex flex-col gap-6 w-full min-w-0">
-      {!compact && (<div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="sales-overview flex flex-col gap-6 w-full min-w-0">
+      {!compact && (<div className="sales-heading flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-3xl font-bold tracking-tight">Sales Operations Dashboard</h1>
-            <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-700 border-emerald-300">
+            <Badge variant="outline" className="nova-status text-xs bg-emerald-50 text-emerald-700 border-emerald-300">
               Autonomous Engine 24/7
             </Badge>
           </div>
@@ -159,7 +159,7 @@ export default function AseDashboard({ compact = false, sourceGroup = "all", aft
 
       )}{" "}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="sales-metrics grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Ingested Leads</CardTitle>
@@ -173,7 +173,7 @@ export default function AseDashboard({ compact = false, sourceGroup = "all", aft
           </CardContent>
         </Card>
 
-        <Card className={metrics.overdueCallbacks > 0 ? "border-rose-400 bg-rose-50/15" : ""}>
+        <Card className={metrics.overdueCallbacks > 0 ? "sla-overdue border-rose-400 bg-rose-50/15" : ""}>
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-medium text-muted-foreground">Hot Callbacks Required</CardTitle>
             <Flame className="h-4 w-4 text-amber-500" />
@@ -182,7 +182,7 @@ export default function AseDashboard({ compact = false, sourceGroup = "all", aft
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-bold text-amber-600"><AnimatedNumber value={metrics.callbacksRequired} /></span>
               {metrics.overdueCallbacks > 0 && (
-                <span className="text-xs font-semibold text-rose-600">
+                <span className="sla-count text-xs font-semibold text-rose-600">
                   ({metrics.overdueCallbacks} SLA Breached)
                 </span>
               )}
@@ -217,7 +217,7 @@ export default function AseDashboard({ compact = false, sourceGroup = "all", aft
       </div>
       {afterTopCards}
       {!compact && (
-        <Card>
+        <Card className="pipeline-panel">
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
@@ -226,13 +226,13 @@ export default function AseDashboard({ compact = false, sourceGroup = "all", aft
               </div>
               <Button asChild variant="ghost" size="sm">
                 <Link to="/ase/pipeline">
-                  Open Kanban <ArrowUpRight className="ml-1 w-4 h-4" />
+                  Open Sales Pipeline <ArrowUpRight className="ml-1 w-4 h-4" />
                 </Link>
               </Button>
             </div>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+            <div className="pipeline-stages grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
               {pipelineStages.map((stage) => (
                 <div key={stage.label} className="p-3 border rounded-lg bg-card text-card-foreground">
                   <div className="flex items-center gap-1.5 mb-1">
@@ -240,6 +240,9 @@ export default function AseDashboard({ compact = false, sourceGroup = "all", aft
                     <span className="text-xs font-medium text-muted-foreground">{stage.label}</span>
                   </div>
                   <div className="text-2xl font-bold"><AnimatedNumber value={stage.count} /></div>
+                  <div className="stage-track hidden" aria-hidden="true">
+                    <div className={`h-full rounded-full ${stage.color}`} style={{ width: `${100 * stage.count / largestStage}%` }} />
+                  </div>
                 </div>
               ))}
             </div>

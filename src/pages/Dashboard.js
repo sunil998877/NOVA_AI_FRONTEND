@@ -70,6 +70,49 @@ function StatCard({ stat }) {
   );
 }
 
+function EmailMetrics({ stats, period, loading, unavailable, theme }) {
+  if (theme !== "dark") {
+    return (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {stats.map((stat) => <StatCard key={stat.label} stat={stat} />)}
+      </div>
+    );
+  }
+
+  return (
+    <Card className="email-metrics">
+      <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
+        <CardTitle className="flex items-center gap-2">
+          <Mail className="size-4 text-primary" /> Email Performance
+        </CardTitle>
+        <span className="flex items-center gap-3 text-xs text-muted-foreground">
+          Last {parseInt(period, 10)} days
+          <span className="nova-status" data-unavailable={unavailable}>
+            {loading ? "Loading" : unavailable ? "Unavailable" : "Live"}
+          </span>
+        </span>
+      </CardHeader>
+      <CardContent>
+        <dl className="email-stat-grid">
+          {stats.map(({ label, value, icon: Icon, suffix }) => (
+            <div key={label}>
+              <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Icon className="size-4 shrink-0" /> {label}
+              </dt>
+              <dd className="mt-2 flex items-center gap-3 text-2xl font-semibold tabular-nums">
+                {loading || unavailable ? "—" : <span><AnimatedNumber value={value} localized />{suffix}</span>}
+                {!loading && !unavailable && suffix === "%" && (
+                  <span aria-hidden="true" className="open-rate-ring" style={{ "--rate": `${Math.min(100, Math.max(0, value))}%` }} />
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </CardContent>
+    </Card>
+  );
+}
+
 function Calendar({ performanceData = [] }) {
   const todayDate = new Date();
   const formatDateKey = (y, m, d) =>
@@ -219,7 +262,7 @@ function CustomTooltip({ active, payload, label }) {
   return null;
 }
 
-function Dashboard({ mode = "ase" }) {
+function Dashboard({ mode = "ase", theme }) {
   const isSellbird = mode === "sellbird";
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -243,6 +286,7 @@ function Dashboard({ mode = "ase" }) {
     monthlyData: [],
   });
   const [aseLoading, setAseLoading] = useState(true);
+  const [emailUnavailable, setEmailUnavailable] = useState(false);
   const chart = useChartColors();
   const chartMotion = useChartMotion();
 
@@ -260,11 +304,15 @@ function Dashboard({ mode = "ase" }) {
     const periodDays = period === "90D" ? 90 : period === "30D" ? 30 : 7;
     let active = true;
     const loadAsePerf = (silent = false) => {
-      if (!silent) setAseLoading(true);
+      if (!silent) {
+        setAseLoading(true);
+        setEmailUnavailable(false);
+      }
       leadApi
         .getEmailPerformance(periodDays, isSellbird ? "sellbird" : "ase")
         .then((res) => {
           if (!active) return;
+          setEmailUnavailable(false);
           const d = res?.data || res || {};
           setAseEmailPerf({
             total: Number(d.total || 0),
@@ -277,7 +325,9 @@ function Dashboard({ mode = "ase" }) {
             monthlyData: Array.isArray(d.monthlyData) ? d.monthlyData : [],
           });
         })
-        .catch(() => { })
+        .catch(() => {
+          if (active) setEmailUnavailable(true);
+        })
         .finally(() => {
           if (active && !silent) setAseLoading(false);
         });
@@ -307,6 +357,9 @@ function Dashboard({ mode = "ase" }) {
   ];
 
   const monthlyData = aseEmailPerf.monthlyData;
+  const emailMetrics = (
+    <EmailMetrics stats={statsCards} period={period} loading={aseLoading} unavailable={emailUnavailable} theme={theme} />
+  );
   const performanceData = aseEmailPerf.performanceData;
   const todayLabel = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
@@ -375,7 +428,7 @@ function Dashboard({ mode = "ase" }) {
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
       {isSellbird && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="dashboard-summary grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Card className="cursor-pointer transition hover:border-primary/40" onClick={() => navigate("/find-leads")}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-xs font-medium text-muted-foreground">Total Discovered Companies</CardTitle>
@@ -423,29 +476,14 @@ function Dashboard({ mode = "ase" }) {
 
       {!isSellbird && (
         <div className="pb-4 border-b border-border/60">
-          <AseDashboard
-            sourceGroup="ase"
-            afterTopCards={
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                {statsCards.map((stat) => (
-                  <StatCard key={stat.label} stat={stat} />
-                ))}
-              </div>
-            }
-          />
+          <AseDashboard sourceGroup="ase" afterTopCards={emailMetrics} />
         </div>
       )}
 
       {activeView !== "ase" && (
         <>
 
-          {isSellbird && (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {statsCards.map((stat) => (
-                <StatCard key={stat.label} stat={stat} />
-              ))}
-            </div>
-          )}
+          {isSellbird && emailMetrics}
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
             <Card className="min-w-0">

@@ -9,6 +9,7 @@ import { SocketProvider } from './context/SocketContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { ToastProvider } from './components/ui/toast';
 import './styles/global.css';
+import './styles/dashboardDark.css';
 import { collabApi } from './lib/api';
 
 if (typeof window !== "undefined" && window.location.pathname.startsWith("/collab/")) {

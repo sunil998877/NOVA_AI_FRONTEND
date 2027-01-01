@@ -508,7 +508,7 @@ export default function AseCalls() {
                   Plivo Live Line
                 </Badge>
               </div>
-              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 truncate">
+              <p className="dialer-description text-xs sm:text-sm text-muted-foreground mt-0.5 truncate">
                 Real-time carrier CDR records, AI autonomous calling dispatch, and direct telephony dialer.
               </p>
             </div>
@@ -549,7 +549,7 @@ export default function AseCalls() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full min-w-0">
+      <div className="call-metrics grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full min-w-0">
         <Card className="border border-border/80 shadow-sm rounded-xl overflow-hidden relative group hover:border-primary/40 transition-all min-w-0">
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary to-primary/70"></div>
           <CardContent className="p-4 sm:p-5 flex items-center justify-between gap-3">
@@ -680,7 +680,7 @@ export default function AseCalls() {
                 placeholder="Search by lead name, phone, carrier, outcome..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9.5 h-9 bg-background text-sm w-full"
+                className="call-history-search pl-9.5 h-9 bg-background text-sm w-full"
               />
             </div>
 

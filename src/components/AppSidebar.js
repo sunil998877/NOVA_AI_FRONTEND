@@ -154,7 +154,7 @@ const navGroups = [
   },
 ];
 
-function AppSidebar(props) {
+function AppSidebar({ theme, ...props }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout, authed } = useAuth();
@@ -184,6 +184,14 @@ function AppSidebar(props) {
 
   const isItemActive = useCallback(
     (path) => {
+      if (theme === "dark") {
+        const current = location.pathname;
+        if (current === "/ase/leads/import") return path === current;
+        if (current === "/ase/settings/integrations") return path === "/ase/settings";
+        if (current === "/ase/follow-ups") return path === "/follow-ups";
+        if (current === "/calls") return path === "/ase/calls";
+        if (current === "/dashboard-view") return path === "/dashboard";
+      }
       return (
         location.pathname === path ||
         (path === "/chat" && location.pathname.startsWith("/chat")) ||
@@ -192,7 +200,7 @@ function AppSidebar(props) {
         (path === "/ase/leads" && location.pathname.startsWith("/ase/leads/"))
       );
     },
-    [location.pathname]
+    [location.pathname, theme]
   );
 
   const [openGroups, setOpenGroups] = useState(() => {
@@ -390,6 +398,7 @@ function AppSidebar(props) {
             <div key={group.id} className="flex flex-col mb-1.5 select-none">
               <button
                 type="button"
+                aria-expanded={isOpen}
                 onClick={() => toggleGroup(group.id)}
                 className="flex w-full items-center justify-between px-3 py-2 text-xs font-bold uppercase tracking-wider text-sidebar-foreground dark:text-neutral-200 hover:text-sidebar-accent-foreground dark:hover:text-white hover:bg-sidebar-accent dark:hover:bg-neutral-800/40 transition-colors rounded-md group"
               >
@@ -421,13 +430,14 @@ function AppSidebar(props) {
                         }}
                         aria-current={isActive ? "page" : undefined}
                         className={cn(
-                          "flex w-[calc(100%-1rem)] text-left items-center justify-between mx-2 pl-7 pr-3 py-2 text-[13.5px] transition-all rounded-xl cursor-pointer",
+                          "flex w-[calc(100%-1rem)] text-left items-center justify-between mx-2 pl-[0.8rem] pr-3 py-2 text-[13.5px] transition-all rounded-xl cursor-pointer",
                           isActive
                             ? "bg-sidebar-primary text-sidebar-primary-foreground font-semibold shadow-none"
                             : "text-sidebar-foreground/80 hover:text-sidebar-accent-foreground hover:bg-sidebar-accent font-normal"
                         )}
                       >
-                        <div className="flex items-center min-w-0">
+                        <div className="flex items-center min-w-0 gap-[0.7rem]">
+                          <item.icon aria-hidden="true" className={cn("size-4 shrink-0", !isActive && "opacity-80")} />
                           <span className="truncate">{item.label}</span>
                         </div>
                         {item.path === "/ase/approvals" && pendingCounts.approvals > 0 && (

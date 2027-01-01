@@ -238,7 +238,7 @@ export default function AseTeamConsole() {
   };
 
   return (
-    <div className="flex flex-col gap-4 w-full min-w-0 h-[calc(100vh-120px)] min-h-[600px]">
+    <div className="team-console flex flex-col gap-4 w-full min-w-0 h-[calc(100vh-120px)] min-h-[600px]">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Salesperson Team Console</h1>

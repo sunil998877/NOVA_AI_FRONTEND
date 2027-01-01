@@ -90,8 +90,8 @@ function useDashboardTheme() {
 
 function AppShell({ theme, onToggleTheme }) {
   return (
-    <SidebarProvider className="nova-workspace-colors" data-dashboard-theme={theme}>
-      <AppSidebar />
+    <SidebarProvider className="nova-workspace-colors nova-dashboard" data-dashboard-theme={theme}>
+      <AppSidebar theme={theme} />
       <SidebarInset className="min-w-0 flex-1 overflow-x-hidden">
         <SiteHeader theme={theme} onToggleTheme={onToggleTheme} />
         <Suspense fallback={<span role="status" className="sr-only">Loading page...</span>}>
@@ -167,8 +167,8 @@ function App() {
             <AppShell theme={theme} onToggleTheme={toggleDashboardTheme} />
           </RequireOnboardingComplete>
         }>
-          <Route path="/dashboard" element={<Dashboard mode="ase" />} />
-          <Route path="/dashboard/sellbird" element={<Dashboard mode="sellbird" />} />
+          <Route path="/dashboard" element={<Dashboard mode="ase" theme={theme} />} />
+          <Route path="/dashboard/sellbird" element={<Dashboard mode="sellbird" theme={theme} />} />
           <Route path="/dashboard-view" element={<DashboardView />} />
           <Route path="/campaigns" element={<Campaigns />} />
           <Route path="/campaign-analytics" element={<CampaignAnalytics />} />

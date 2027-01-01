@@ -110,7 +110,7 @@ function DashboardView() {
       {activeView !== "ase" && (
         <>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="dashboard-summary grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((item) => (
           <Card key={item.label}>
             <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
